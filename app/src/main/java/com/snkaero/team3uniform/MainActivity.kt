@@ -2,6 +2,8 @@ package com.snkaero.team3uniform
 
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
@@ -15,17 +17,28 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.FileOutputStream
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
+    private val splashFileName = "splash_custom.jpg"
 
     private val filePickerLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         if (uri != null) {
             handleImportedFile(uri)
+        }
+    }
+
+    private val splashImageLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            handleSplashImage(uri)
         }
     }
 
@@ -82,6 +95,77 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun handleSplashImage(uri: Uri) {
+        try {
+            val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            contentResolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, boundsOpts)
+            }
+
+            val maxDim = 1440
+            var sampleSize = 1
+            val srcW = boundsOpts.outWidth
+            val srcH = boundsOpts.outHeight
+            if (srcW > maxDim || srcH > maxDim) {
+                var halfW = srcW / 2
+                var halfH = srcH / 2
+                while ((halfW / sampleSize) >= maxDim || (halfH / sampleSize) >= maxDim) {
+                    sampleSize *= 2
+                }
+            }
+
+            val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+            val decoded = contentResolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, decodeOpts)
+            }
+            if (decoded == null) {
+                Toast.makeText(this, "이미지를 불러오지 못했습니다.", Toast.LENGTH_SHORT).show()
+                return
+            }
+
+            val scaled = if (decoded.width > maxDim || decoded.height > maxDim) {
+                val ratio = minOf(maxDim.toFloat() / decoded.width, maxDim.toFloat() / decoded.height)
+                val targetW = (decoded.width * ratio).toInt().coerceAtLeast(1)
+                val targetH = (decoded.height * ratio).toInt().coerceAtLeast(1)
+                val resized = Bitmap.createScaledBitmap(decoded, targetW, targetH, true)
+                if (resized != decoded) decoded.recycle()
+                resized
+            } else {
+                decoded
+            }
+
+            val outBytes = ByteArrayOutputStream().use { baos ->
+                scaled.compress(Bitmap.CompressFormat.JPEG, 85, baos)
+                baos.toByteArray()
+            }
+            scaled.recycle()
+
+            val targetFile = File(filesDir, splashFileName)
+            FileOutputStream(targetFile).use { fos -> fos.write(outBytes) }
+
+            val b64 = Base64.encodeToString(outBytes, Base64.NO_WRAP)
+            val dataUrl = "data:image/jpeg;base64,$b64"
+            val quoted = JSONObject.quote(dataUrl)
+
+            runOnUiThread {
+                webView.evaluateJavascript("window.onSplashImageSelected($quoted);", null)
+                Toast.makeText(this, "시작화면 이미지가 저장되었습니다.", Toast.LENGTH_SHORT).show()
+            }
+        } catch (e: Exception) {
+            runOnUiThread {
+                Toast.makeText(this, "이미지 저장 오류: ${e.message}", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun readAssetBytesOrNull(name: String): ByteArray? {
+        return try {
+            assets.open(name).use { it.readBytes() }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         if (webView.canGoBack()) {
@@ -92,6 +176,42 @@ class MainActivity : AppCompatActivity() {
     }
 
     inner class AndroidBridge {
+
+        @JavascriptInterface
+        fun openSplashImagePicker() {
+            runOnUiThread {
+                splashImageLauncher.launch(arrayOf("image/*"))
+            }
+        }
+
+        @JavascriptInterface
+        fun getSplashImageDataUrl(): String {
+            return try {
+                val customFile = File(filesDir, splashFileName)
+                if (customFile.exists() && customFile.length() > 0L) {
+                    val bytes = customFile.readBytes()
+                    "data:image/jpeg;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
+                } else {
+                    val candidates = listOf(
+                        "splash.jpg" to "image/jpeg",
+                        "splash.jpeg" to "image/jpeg",
+                        "splash.png" to "image/png",
+                        "splash.webp" to "image/webp"
+                    )
+                    var found = ""
+                    for ((assetName, mime) in candidates) {
+                        val bytes = readAssetBytesOrNull(assetName)
+                        if (bytes != null && bytes.isNotEmpty()) {
+                            found = "data:$mime;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
+                            break
+                        }
+                    }
+                    found
+                }
+            } catch (_: Exception) {
+                ""
+            }
+        }
 
         @JavascriptInterface
         fun openImportFilePicker() {
@@ -208,6 +328,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+
 
         @JavascriptInterface
         fun showToast(message: String) {

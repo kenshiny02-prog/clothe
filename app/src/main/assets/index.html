@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>S&K항공 피복지급 현황</title>
+<title>S&K항공 피복지급 현황 v1.4</title>
 <style>
   :root {
     --navy: #1E293B;
@@ -17,7 +17,6 @@
     --purple-bg: #F3E8FF;
     --red: #DC2626;
     --red-bg: #FEE2E2;
-    --gray-bg: #E2E8F0;
     --bg: #F1F5F9;
     --card: #FFFFFF;
     --border: #E2E8F0;
@@ -30,6 +29,79 @@
     font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif;
     background: var(--bg); color: var(--text);
   }
+
+  /* ===== Splash Screen ===== */
+  .splash-overlay {
+    position: fixed; inset: 0; z-index: 999;
+    background: linear-gradient(180deg, #071324 0%, #102542 42%, #2B3B55 72%, #A66E38 92%, #D99B52 100%);
+    display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+    padding: 54px 20px 38px;
+    transition: opacity 0.35s ease, visibility 0.35s ease;
+    cursor: pointer; user-select: none; overflow: hidden;
+  }
+  .splash-overlay.hidden {
+    opacity: 0; visibility: hidden; pointer-events: none;
+  }
+  .splash-img {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; object-position: center; z-index: 0;
+  }
+  .splash-scrim {
+    position: absolute; inset: 0; z-index: 1;
+    background: linear-gradient(
+      180deg,
+      rgba(7,19,36,0.72) 0%,
+      rgba(7,19,36,0.18) 28%,
+      rgba(7,19,36,0.08) 58%,
+      rgba(7,19,36,0.82) 100%
+    );
+  }
+  .splash-fallback-art {
+    position: absolute; inset: 0; z-index: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    opacity: 0.22; pointer-events: none;
+  }
+  .splash-top {
+    position: relative; z-index: 2; text-align: center;
+  }
+  .splash-badge {
+    display: inline-block; padding: 4px 12px; border-radius: 99px;
+    background: rgba(255,255,255,0.16); backdrop-filter: blur(4px);
+    color: #FDE047; font-size: 11px; font-weight: 800; letter-spacing: 1px;
+    border: 1px solid rgba(253,224,71,0.35); margin-bottom: 10px;
+  }
+  .splash-title {
+    margin: 0; font-size: 27px; font-weight: 900; color: #FFFFFF;
+    text-shadow: 0 3px 14px rgba(0,0,0,0.55); letter-spacing: -0.5px;
+  }
+  .splash-sub {
+    margin-top: 7px; font-size: 12.5px; font-weight: 600; color: #E2E8F0;
+    letter-spacing: 0.6px; text-shadow: 0 2px 8px rgba(0,0,0,0.55);
+  }
+  .splash-bottom {
+    position: relative; z-index: 2; width: 100%;
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+  }
+  .splash-tap-pill {
+    padding: 11px 24px; border-radius: 99px;
+    background: rgba(15,23,42,0.72); border: 1.5px solid rgba(255,255,255,0.42);
+    color: #FFFFFF; font-size: 14px; font-weight: 700;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.35);
+    animation: pulseTap 1.8s ease-in-out infinite;
+  }
+  @keyframes pulseTap {
+    0%, 100% { transform: scale(1); opacity: 0.92; }
+    50% { transform: scale(1.04); opacity: 1; }
+  }
+  .splash-img-btn {
+    align-self: flex-end;
+    background: rgba(15,23,42,0.68); color: #E2E8F0;
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 99px; padding: 6px 12px;
+    font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+
+  /* ===== Main App ===== */
   .header {
     background: var(--navy); color: #fff;
     padding: 14px 14px 12px;
@@ -37,17 +109,16 @@
     box-shadow: 0 2px 8px rgba(0,0,0,0.18);
   }
   .header-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-  .header h1 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.3px; }
-  .header-btns { display: flex; gap: 5px; flex-shrink: 0; }
+  .header h1 { margin: 0; font-size: 17.5px; font-weight: 800; letter-spacing: -0.3px; }
+  .header-year-sub { font-size: 11px; color: #FDE047; font-weight: 700; margin-top: 2px; }
+  .header-btns { display: flex; gap: 4px; flex-shrink: 0; }
   .hdr-btn {
     background: rgba(255,255,255,0.16); color: #fff; border: none;
-    padding: 6px 9px; border-radius: 7px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    padding: 6px 8px; border-radius: 7px; font-size: 11px; font-weight: 700; cursor: pointer;
   }
   .hdr-btn.notice { background: #F59E0B; color: #1E293B; }
 
-  .dept-bar {
-    margin-top: 10px; display: flex; gap: 6px; align-items: center;
-  }
+  .dept-bar { margin-top: 9px; display: flex; gap: 6px; align-items: center; }
   .dept-select {
     flex: 1; padding: 7px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.25);
     background: rgba(255,255,255,0.12); color: #fff; font-size: 13px; font-weight: 700;
@@ -56,7 +127,7 @@
 
   .stats-grid {
     display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
-    margin-top: 10px;
+    margin-top: 9px;
   }
   .stat-box {
     background: rgba(255,255,255,0.1); border-radius: 8px;
@@ -78,17 +149,37 @@
   }
   .mode-btn.active { color: var(--navy); border-bottom-color: var(--navy); }
 
+  /* Shared Year Tabs */
   .tabs {
-    display: flex; gap: 6px; padding: 8px 14px;
+    display: flex; gap: 6px; padding: 8px 12px;
     background: #fff; border-bottom: 1px solid var(--border);
-    overflow-x: auto;
+    overflow-x: auto; align-items: center;
   }
   .tab {
     border: 1px solid var(--border); background: #fff; color: var(--muted);
-    padding: 5px 11px; border-radius: 99px; font-size: 12px; font-weight: 600;
+    padding: 6px 13px; border-radius: 99px; font-size: 12.5px; font-weight: 700;
     white-space: nowrap; cursor: pointer;
   }
   .tab.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .tab.add-yr {
+    border-style: dashed; border-color: var(--blue); color: var(--blue);
+    background: #EFF6FF;
+  }
+
+  .year-banner {
+    margin: 10px 12px 0; padding: 9px 12px; border-radius: 9px;
+    background: #FEF3C7; border: 1px solid #FCD34D; color: #92400E;
+    font-size: 12px; font-weight: 600;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .year-banner.rollover {
+    background: #DCFCE7; border-color: #86EFAC; color: #166534;
+  }
+  .banner-btn {
+    background: #FFFFFF; border: 1px solid currentColor; color: inherit;
+    border-radius: 6px; padding: 3px 8px; font-size: 11px; font-weight: 700;
+    white-space: nowrap; cursor: pointer;
+  }
 
   .container { padding: 11px 12px; display: flex; flex-direction: column; gap: 10px; }
 
@@ -107,7 +198,6 @@
   .badge { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 99px; }
   .badge-done { background: var(--green-bg); color: var(--green); }
   .badge-wait { background: #F1F5F9; color: var(--muted); }
-  .badge-chg { background: var(--amber-bg); color: var(--amber); }
   .badge-ex { background: var(--purple-bg); color: var(--purple); }
 
   .mini-summary {
@@ -132,8 +222,10 @@
   .cat-title {
     font-size: 12px; font-weight: 800; color: var(--navy);
     margin: 10px 0 6px; padding-left: 6px; border-left: 3px solid var(--navy);
+    display: flex; justify-content: space-between; align-items: center;
   }
   .cat-title:first-child { margin-top: 2px; }
+  .cat-hint { font-size: 10.5px; color: var(--muted); font-weight: 500; }
 
   .item-row {
     background: #fff; border: 1px solid var(--border); border-radius: 10px;
@@ -143,8 +235,8 @@
   .item-top {
     display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 6px;
   }
-  .item-title { font-size: 12.5px; font-weight: 700; display: flex; align-items: center; gap: 5px; }
-  .orig-size { font-size: 11px; color: var(--muted); }
+  .item-title { font-size: 12.5px; font-weight: 700; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .orig-size { font-size: 11px; color: var(--muted); white-space: nowrap; }
 
   .status-grid {
     display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 7px;
@@ -159,9 +251,7 @@
   .status-btn.active-대상아님 { background: #64748B; color: #fff; border-color: #64748B; }
   .status-btn.active- { background: var(--navy-light); color: #fff; border-color: var(--navy-light); }
 
-  .controls-row {
-    display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
-  }
+  .controls-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .ctrl-sel {
     padding: 5px 6px; border-radius: 6px; border: 1px solid var(--border);
     font-size: 11.5px; background: #fff; color: var(--text); font-weight: 600;
@@ -185,7 +275,7 @@
   }
   .hist-item {
     display: flex; justify-content: space-between; align-items: center;
-    padding: 5px 0; border-bottom: 1px dashed #E2E8F0; font-size: 11.5px;
+    padding: 5px 0; border-bottom: 1px dashed #E2E8F0; font-size: 11.5px; gap: 6px;
   }
   .hist-item:last-child { border-bottom: none; }
   .hist-del { background: none; border: none; color: #94A3B8; font-size: 13px; cursor: pointer; padding: 2px 5px; }
@@ -206,7 +296,7 @@
     background: #fff; border-radius: 12px; border: 1px solid var(--border);
     padding: 12px; overflow-x: auto;
   }
-  table.yr-tbl { width: 100%; border-collapse: collapse; font-size: 10.5px; text-align: center; min-width: 580px; }
+  table.yr-tbl { width: 100%; border-collapse: collapse; font-size: 10.5px; text-align: center; min-width: 600px; }
   table.yr-tbl th, table.yr-tbl td { border: 1px solid var(--border); padding: 6px 3px; }
   table.yr-tbl th { background: #C6E0B4; color: var(--text); font-weight: 700; }
   .yr-date { color: var(--green); font-weight: 700; }
@@ -225,6 +315,7 @@
   .btn-mail { background: var(--blue); color: #fff; flex: 1.3; }
   .btn-primary { background: var(--green); color: #fff; flex: 1.2; }
   .btn-secondary { background: #E2E8F0; color: var(--text); flex: 0.75; }
+  .btn-reset { background: #FEE2E2; color: #B91C1C; flex: 0.7; }
 
   .modal-bg {
     display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55);
@@ -236,6 +327,7 @@
     max-height: 88vh; overflow-y: auto; padding: 16px;
   }
   .modal h2 { margin: 0 0 10px; font-size: 16px; color: var(--navy); }
+  .modal-btn-row { display: flex; gap: 8px; margin-top: 12px; }
 
   .notice-box {
     background: #1E293B; color: #F8FAFC; border-radius: 10px;
@@ -261,13 +353,49 @@
   }
   .preview-img-wrap img { width: 100%; display: block; }
   .extra-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .affected-box {
+    background: #F8FAFC; border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px; font-size: 12.5px; color: var(--navy); line-height: 1.5; margin-top: 8px;
+  }
+  .warn-box {
+    background: #FEF2F2; border: 1.5px solid #FCA5A5; color: #991B1B;
+    border-radius: 10px; padding: 12px; font-size: 13px; line-height: 1.55;
+  }
 </style>
 </head>
 <body>
 
+<!-- ===== Splash Screen (Tap once to enter main screen) ===== -->
+<div class="splash-overlay" id="splash-screen" onclick="enterMainApp()">
+  <div class="splash-fallback-art" id="splash-fallback">
+    <svg width="320" height="400" viewBox="0 0 320 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="160" cy="200" r="145" stroke="#93C5FD" stroke-width="1" stroke-dasharray="6 6"/>
+      <circle cx="160" cy="200" r="95" stroke="#FDE047" stroke-width="1" stroke-dasharray="4 6"/>
+      <path d="M160 72 L172 135 L230 160 L230 172 L170 160 L168 205 L192 222 L192 232 L160 222 L128 232 L128 222 L152 205 L150 160 L90 172 L90 160 L148 135 Z" fill="#FFFFFF"/>
+    </svg>
+  </div>
+  <img id="splash-img" class="splash-img" alt="A320 KF-21 FA-50 KUH LAH" style="display:none;">
+  <div class="splash-scrim"></div>
+
+  <div class="splash-top">
+    <div class="splash-badge">A320 · LAH · FA-50 · KUH · KF-21</div>
+    <h1 class="splash-title">S&amp;K항공 피복지급 현황</h1>
+    <div class="splash-sub" id="splash-year-label">2026년 피복 및 안전화 통합 관리</div>
+  </div>
+
+  <div class="splash-bottom">
+    <div class="splash-tap-pill">화면을 탭하여 시작하기</div>
+    <button class="splash-img-btn" onclick="event.stopPropagation(); pickSplashImage();">시작 이미지 설정</button>
+  </div>
+</div>
+
+<!-- ===== Main Header ===== -->
 <div class="header">
   <div class="header-top">
-    <h1>S&amp;K항공 피복지급 현황</h1>
+    <div>
+      <h1>S&amp;K항공 피복지급 현황</h1>
+      <div class="header-year-sub" id="header-year-sub">2026년 입력 화면</div>
+    </div>
     <div class="header-btns">
       <button class="hdr-btn notice" onclick="openModal('noticeModal')">공지사항</button>
       <button class="hdr-btn" onclick="openImportPicker()">파일추가</button>
@@ -279,26 +407,24 @@
   </div>
   <div class="stats-grid">
     <div class="stat-box"><div class="stat-val" id="st-total">0</div><div class="stat-lbl">인원</div></div>
-    <div class="stat-box"><div class="stat-val" id="st-done" style="color:#4ADE80;">0</div><div class="stat-lbl">수령완료</div></div>
+    <div class="stat-box"><div class="stat-val" id="st-done" style="color:#4ADE80;">0</div><div class="stat-lbl">확인완료</div></div>
     <div class="stat-box"><div class="stat-val" id="st-wait" style="color:#FDE047;">0</div><div class="stat-lbl">미확인</div></div>
     <div class="stat-box"><div class="stat-val" id="st-ex" style="color:#D8B4FE;">0</div><div class="stat-lbl">교환/변경</div></div>
   </div>
   <div class="progress-wrap"><div class="progress-bar" id="prog-bar"></div></div>
 </div>
 
+<!-- Main Mode Switch -->
 <div class="mode-switch">
   <button class="mode-btn active" id="mode-manage" onclick="setMode('manage')">인원별 관리</button>
   <button class="mode-btn" id="mode-yearly" onclick="setMode('yearly')">연도별 지급이력</button>
 </div>
 
-<div class="tabs" id="manage-tabs">
-  <button class="tab active" onclick="setFilter('all', this)">전체</button>
-  <button class="tab" onclick="setFilter('wait', this)">확인안됨 포함</button>
-  <button class="tab" onclick="setFilter('done', this)">확인완료</button>
-  <button class="tab" onclick="setFilter('exchanged', this)">교환/사이즈변경</button>
-</div>
+<!-- Year Selector Tabs (shared across both modes; filter tabs removed) -->
+<div class="tabs" id="year-tabs"></div>
 
-<div class="tabs" id="year-tabs" style="display:none;"></div>
+<!-- Auto rollover / past-year editing notice banner -->
+<div id="year-banner-wrap"></div>
 
 <div class="container" id="list"></div>
 
@@ -306,7 +432,50 @@
   <button class="action-btn btn-secondary" onclick="openModal('sizeModal')">사이즈표</button>
   <button class="action-btn btn-mail" onclick="openMailModal()">메일 보내기</button>
   <button class="action-btn btn-primary" onclick="exportXlsx()">엑셀(.xlsx)</button>
-  <button class="action-btn btn-secondary" style="flex:0.65;" onclick="resetAll()">초기화</button>
+  <button class="action-btn btn-reset" onclick="openResetStep1()">초기화</button>
+</div>
+
+<!-- Same Season Date Confirmation Modal -->
+<div class="modal-bg" id="sameDateModal" onclick="if(event.target===this) closeSameDateModal(false)">
+  <div class="modal">
+    <h2>동일한 지급일 입력</h2>
+    <div id="same-date-msg" style="font-size:13px;line-height:1.5;color:var(--text);"></div>
+    <div id="same-date-list" class="affected-box"></div>
+    <div class="modal-btn-row">
+      <button class="quick-done-btn" style="background:#E2E8F0;color:var(--text);margin-top:0;flex:0.9;" onclick="closeSameDateModal(false)">이 품목만 적용</button>
+      <button class="quick-done-btn" style="background:var(--green);margin-top:0;flex:1.1;" onclick="closeSameDateModal(true)">모두 같은 날짜로 적용</button>
+    </div>
+  </div>
+</div>
+
+<!-- Two-Step Reset Confirmation Modal -->
+<div class="modal-bg" id="resetModal" onclick="if(event.target===this) closeModal('resetModal')">
+  <div class="modal">
+    <h2 id="reset-title" style="color:#B91C1B;">초기화 확인 (1/2)</h2>
+    <div id="reset-body" class="warn-box"></div>
+    <div class="modal-btn-row">
+      <button class="quick-done-btn" style="background:#E2E8F0;color:var(--text);margin-top:0;flex:0.8;" onclick="closeModal('resetModal')">취소</button>
+      <button id="reset-confirm-btn" class="quick-done-btn" style="background:#D97706;margin-top:0;flex:1.2;" onclick="handleResetConfirm()">다음 (1차 확인)</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add New Year Modal -->
+<div class="modal-bg" id="addYearModal" onclick="if(event.target===this) closeModal('addYearModal')">
+  <div class="modal">
+    <h2>새 연도 추가 및 전환</h2>
+    <p style="font-size:12.5px;color:var(--muted);margin:0 0 10px;line-height:1.5;">
+      현재 연도 자료는 그대로 저장되고, 새 연도에는 최신 사이즈를 이어받아 빈 입력 화면이 열립니다.
+    </p>
+    <div class="field">
+      <label>추가할 연도 (숫자 4자리)</label>
+      <input id="new-year-input" type="number" min="2020" max="2099" placeholder="예: 2027">
+    </div>
+    <div class="modal-btn-row">
+      <button class="quick-done-btn" style="background:#E2E8F0;color:var(--text);margin-top:0;flex:0.7;" onclick="closeModal('addYearModal')">취소</button>
+      <button class="quick-done-btn" style="background:var(--blue);margin-top:0;flex:1.3;" onclick="createAndSwitchYear()">저장 후 이동</button>
+    </div>
+  </div>
 </div>
 
 <!-- Notice Modal -->
@@ -330,10 +499,12 @@
       - 춘추상의(긴팔티) ↔ 하계상의(반팔티) ↔ 하계하의<br><br>
 
       <h3>[기타사항 및 문의]</h3>
+      • 연도가 바뀌면 기존 연도 자료는 자동 저장되며 새 연도 입력 화면이 열립니다.<br>
       • 작성된 사이즈 및 신청 수량을 기준으로 발주 예정이므로 반드시 본인 확인 후 작성<br>
       • 휴직, 병가자는 비고란에 별도 표시하고, 명단 누락 인원은 추가 작성<br>
       • 담당자 : 경영지원팀 정유석 대리 / 055-850-2323 / 010-2040-8918 / ysjeong1@snkaero.com
     </div>
+    <button class="quick-done-btn" style="background:var(--blue);" onclick="closeModal('noticeModal'); pickSplashImage();">시작화면 항공기 이미지 변경</button>
     <button class="quick-done-btn" onclick="closeModal('noticeModal')">확인 닫기</button>
   </div>
 </div>
@@ -341,7 +512,7 @@
 <!-- Mail Send Modal -->
 <div class="modal-bg" id="mailModal" onclick="if(event.target===this) closeModal('mailModal')">
   <div class="modal">
-    <h2>현황 이미지 + 엑셀(.xlsx) 메일 보내기</h2>
+    <h2 id="mail-modal-title">현황 이미지 + 엑셀(.xlsx) 메일 보내기</h2>
     <div class="field" style="margin-bottom:8px;">
       <label>받는 사람 이메일</label>
       <input id="mail-to" type="email" value="ysjeong1@snkaero.com" placeholder="예: recipient@company.com">
@@ -356,11 +527,11 @@
     </label>
     <label class="chk-row">
       <input type="checkbox" id="chk-xlsx-file" checked>
-      <span><b>진짜 엑셀(.xlsx)</b> 파일 첨부 (현황 + 연도별 이력)</span>
+      <span><b>진짜 엑셀(.xlsx)</b> 파일 첨부 (선택 연도 현황 + 전체 연도 이력)</span>
     </label>
     <div style="font-size:11.5px;color:var(--muted);font-weight:600;">첨부될 어플 화면 이미지 미리보기:</div>
     <div class="preview-img-wrap"><img id="mail-img-preview" alt="미리보기 생성중..."></div>
-    <div style="display:flex;gap:8px;margin-top:12px;">
+    <div class="modal-btn-row">
       <button class="quick-done-btn" style="background:#E2E8F0;color:var(--text);margin-top:0;flex:0.6;" onclick="closeModal('mailModal')">취소</button>
       <button class="quick-done-btn" style="background:var(--blue);margin-top:0;flex:1.4;" onclick="sendMailNow()">메일 앱으로 보내기</button>
     </div>
@@ -378,7 +549,7 @@
     </div>
     <div class="extra-grid" style="margin-bottom:8px;">
       <div class="field"><label>지급 받은 날짜</label><input id="hist-date" type="date"></div>
-      <div class="field"><label>사이즈 / 수량</label><input id="hist-size" placeholder="예: 105 (1벌)"></div>
+      <div class="field"><label>사이즈 / 수량</label><input id="hist-size" placeholder="예: 105 (1개)"></div>
     </div>
     <div class="field" style="margin-bottom:8px;"><label>메모 (선택)</label><input id="hist-note" placeholder="예: 교환지급 / 정기지급"></div>
     <button class="quick-done-btn" onclick="saveHistoryRecord()">이력 저장</button>
@@ -432,7 +603,8 @@
 </div>
 
 <script>
-const STORAGE_KEY = "snk_uniform_2027_v3";
+const STORAGE_KEY_V4 = "snk_uniform_v4";
+const STORAGE_KEY_V3 = "snk_uniform_2027_v3";
 const MAIL_TO_KEY = "snk_uniform_last_mailto";
 
 const TOP_SIZES = ["85","90","95","100","105","110","115","120","125","130","135","140"];
@@ -441,96 +613,240 @@ const SHOE_SIZES = [];
 for (let s = 210; s <= 300; s += 5) SHOE_SIZES.push(String(s));
 
 const ITEM_DEFS = [
-  { key: "st",   cat: "하계 피복", label: "하계 상의(반팔티)", short: "하계상", sizes: TOP_SIZES,  exchangeTo: ["춘추 상의(긴팔티)", "하계 하의"] },
-  { key: "sb",   cat: "하계 피복", label: "하계 하의",        short: "하계하", sizes: BOT_SIZES,  exchangeTo: ["춘추 상의(긴팔티)", "하계 상의(반팔티)"] },
-  { key: "sj",   cat: "춘추 피복", label: "춘추 점퍼",        short: "춘추점퍼", sizes: TOP_SIZES, exchangeTo: ["춘추 상의(긴팔티)", "하계 상의(반팔티)", "하계 하의"] },
-  { key: "sl",   cat: "춘추 피복", label: "춘추 상의(긴팔티)", short: "춘추긴팔", sizes: TOP_SIZES, exchangeTo: ["하계 상의(반팔티)", "하계 하의"] },
-  { key: "wj",   cat: "동계 피복", label: "동계 점퍼",        short: "동계점퍼", sizes: TOP_SIZES, exchangeTo: [] },
-  { key: "wv",   cat: "동계 피복", label: "동계 조끼",        short: "동계조끼", sizes: TOP_SIZES, exchangeTo: [] },
-  { key: "wt",   cat: "동계 피복", label: "동계 상의(기모)",   short: "동계상의", sizes: TOP_SIZES, exchangeTo: [] },
-  { key: "wb",   cat: "동계 피복", label: "동계 하의(기모)",   short: "동계하의", sizes: BOT_SIZES, exchangeTo: [] },
-  { key: "shoe", cat: "안전화",   label: "안전화",           short: "안전화",  sizes: SHOE_SIZES, exchangeTo: [] }
+  { key: "st",   cat: "하계 피복", label: "하계 상의(반팔티)", short: "하계상",   sizes: TOP_SIZES,  exchangeTo: ["춘추 상의(긴팔티)", "하계 하의"] },
+  { key: "sb",   cat: "하계 피복", label: "하계 하의",        short: "하계하",   sizes: BOT_SIZES,  exchangeTo: ["춘추 상의(긴팔티)", "하계 상의(반팔티)"] },
+  { key: "sj",   cat: "춘추 피복", label: "춘추 점퍼",        short: "춘추점퍼", sizes: TOP_SIZES,  exchangeTo: ["춘추 상의(긴팔티)", "하계 상의(반팔티)", "하계 하의"] },
+  { key: "sl",   cat: "춘추 피복", label: "춘추 상의(긴팔티)", short: "춘추긴팔", sizes: TOP_SIZES,  exchangeTo: ["하계 상의(반팔티)", "하계 하의"] },
+  { key: "wj",   cat: "동계 피복", label: "동계 점퍼",        short: "동계점퍼", sizes: TOP_SIZES,  exchangeTo: [] },
+  { key: "wv",   cat: "동계 피복", label: "동계 조끼",        short: "동계조끼", sizes: TOP_SIZES,  exchangeTo: [] },
+  { key: "wt",   cat: "동계 피복", label: "동계 상의(기모)",   short: "동계상의", sizes: TOP_SIZES,  exchangeTo: [] },
+  { key: "wb",   cat: "동계 피복", label: "동계 하의(기모)",   short: "동계하의", sizes: BOT_SIZES,  exchangeTo: [] },
+  { key: "shoe", cat: "안전화",   label: "안전화",           short: "안전화",   sizes: SHOE_SIZES, exchangeTo: [] }
 ];
 
+const SEASON_CATS = ["하계 피복", "춘추 피복", "동계 피복"];
+
 const STATUS_LIST = [
-  { val: "수령",    label: "수령" },
-  { val: "미수령",  label: "미수령" },
+  { val: "수령",     label: "수령" },
+  { val: "미수령",   label: "미수령" },
   { val: "대상아님", label: "대상아님" },
-  { val: "",       label: "확인안됨" }
+  { val: "",         label: "확인안됨" }
 ];
+
+function getSysYear() {
+  return String(new Date().getFullYear());
+}
 
 function todayStr() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 }
 
-function makeDefaultItems(st, sb, sj, sl, shoe="270") {
+function makeBaseSizes(st, sb, sj, sl, shoe="270") {
   return {
-    st:   { size: st, chg: "", status: "", qty: 1, date: "", exchangeTo: "" },
-    sb:   { size: sb, chg: "", status: "", qty: 1, date: "", exchangeTo: "" },
-    sj:   { size: sj, chg: "", status: "", qty: 1, date: "", exchangeTo: "" },
-    sl:   { size: sl, chg: "", status: "", qty: 1, date: "", exchangeTo: "" },
-    wj:   { size: sj || st, chg: "", status: "", qty: 1, date: "", exchangeTo: "" },
-    wv:   { size: st, chg: "", status: "", qty: 1, date: "", exchangeTo: "" },
-    wt:   { size: st, chg: "", status: "", qty: 1, date: "", exchangeTo: "" },
-    wb:   { size: sb, chg: "", status: "", qty: 1, date: "", exchangeTo: "" },
-    shoe: { size: shoe, chg: "", status: "", qty: 1, date: "", exchangeTo: "" }
+    st: st, sb: sb, sj: sj || st, sl: sl || st,
+    wj: sj || st, wv: st, wt: st, wb: sb, shoe: shoe
   };
 }
 
-const DEFAULT_DATA = [
-  { id: 1, dept: "검사 3조(LAH/KUH-KAI 파견)", name: "김선근", hire: "2023-04-24", items: makeDefaultItems("110","36","115","115","275"), note: "", history: [] },
-  { id: 2, dept: "검사 3조(LAH/KUH-KAI 파견)", name: "배선종", hire: "2024-01-10", items: makeDefaultItems("100","32","105","100","270"), note: "", history: [] },
-  { id: 3, dept: "검사 3조(LAH/KUH-KAI 파견)", name: "이종길", hire: "2024-03-11", items: makeDefaultItems("100","32","100","100","270"), note: "", history: [] },
-  { id: 4, dept: "검사 3조(LAH/KUH-KAI 파견)", name: "장승준", hire: "2024-10-07", items: makeDefaultItems("100","32","100","100","270"), note: "", history: [] },
-  { id: 5, dept: "검사 3조(LAH/KUH-KAI 파견)", name: "신찬우", hire: "2025-01-02", items: makeDefaultItems("110","36","110","110","275"), note: "", history: [] },
-  { id: 6, dept: "검사 3조(LAH/KUH-KAI 파견)", name: "이승환", hire: "2025-10-27", items: makeDefaultItems("105","32","105","105","270"), note: "", history: [] },
-  { id: 7, dept: "검사 3조(LAH/KUH-KAI 파견)", name: "이준호", hire: "2023-04-03", items: makeDefaultItems("105","32","100","105","270"), note: "", history: [] },
-  { id: 8, dept: "검사 3조(LAH/KUH-KAI 파견)", name: "양정화", hire: "2025-10-27", items: makeDefaultItems("90","26","90","90","240"), note: "", history: [] }
-];
-
-function loadMembers() {
-  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-  if (saved) return saved;
-  return JSON.parse(JSON.stringify(DEFAULT_DATA));
+function makeBlankItems(baseSizes) {
+  const out = {};
+  ITEM_DEFS.forEach(d => {
+    out[d.key] = {
+      size: (baseSizes && baseSizes[d.key]) ? baseSizes[d.key] : (d.key === "shoe" ? "270" : (d.sizes === BOT_SIZES ? "32" : "100")),
+      chg: "", status: "", qty: 1, date: "", exchangeTo: ""
+    };
+  });
+  return out;
 }
 
-let members = loadMembers();
+const DEFAULT_ROSTER = [
+  { id: 1, dept: "검사 3조(LAH/KUH-KAI 파견)", name: "김선근", hire: "2023-04-24", baseSizes: makeBaseSizes("110","36","115","115","275") },
+  { id: 2, dept: "검사 3조(LAH/KUH-KAI 파견)", name: "배선종", hire: "2024-01-10", baseSizes: makeBaseSizes("100","32","105","100","270") },
+  { id: 3, dept: "검사 3조(LAH/KUH-KAI 파견)", name: "이종길", hire: "2024-03-11", baseSizes: makeBaseSizes("100","32","100","100","270") },
+  { id: 4, dept: "검사 3조(LAH/KUH-KAI 파견)", name: "장승준", hire: "2024-10-07", baseSizes: makeBaseSizes("100","32","100","100","270") },
+  { id: 5, dept: "검사 3조(LAH/KUH-KAI 파견)", name: "신찬우", hire: "2025-01-02", baseSizes: makeBaseSizes("110","36","110","110","275") },
+  { id: 6, dept: "검사 3조(LAH/KUH-KAI 파견)", name: "이승환", hire: "2025-10-27", baseSizes: makeBaseSizes("105","32","105","105","270") },
+  { id: 7, dept: "검사 3조(LAH/KUH-KAI 파견)", name: "이준호", hire: "2023-04-03", baseSizes: makeBaseSizes("105","32","100","105","270") },
+  { id: 8, dept: "검사 3조(LAH/KUH-KAI 파견)", name: "양정화", hire: "2025-10-27", baseSizes: makeBaseSizes("90","26","90","90","240") }
+];
+
+function createEmptyYearRecord(roster, sourceYearMap) {
+  const map = {};
+  roster.forEach(m => {
+    const prev = sourceYearMap ? sourceYearMap[m.id] : null;
+    const carrySizes = {};
+    ITEM_DEFS.forEach(d => {
+      if (prev && prev.items && prev.items[d.key]) {
+        carrySizes[d.key] = prev.items[d.key].chg || prev.items[d.key].size;
+      } else {
+        carrySizes[d.key] = m.baseSizes[d.key];
+      }
+    });
+    map[m.id] = { items: makeBlankItems(carrySizes), note: "" };
+  });
+  return map;
+}
+
+function buildFreshState() {
+  const sysYear = getSysYear();
+  const prevYear = String(Number(sysYear) - 1);
+  const roster = JSON.parse(JSON.stringify(DEFAULT_ROSTER));
+  const yearData = {};
+  yearData[sysYear] = createEmptyYearRecord(roster, null);
+  yearData[prevYear] = createEmptyYearRecord(roster, null);
+  return {
+    activeYear: sysYear,
+    roster: roster,
+    yearData: yearData,
+    manualHistory: []
+  };
+}
+
+let rolloverNoticeText = "";
+
+function loadState() {
+  const sysYear = getSysYear();
+  let st = null;
+  try {
+    st = JSON.parse(localStorage.getItem(STORAGE_KEY_V4) || "null");
+  } catch (e) { st = null; }
+
+  if (!st) {
+    // Migrate from v3 if present
+    let v3 = null;
+    try { v3 = JSON.parse(localStorage.getItem(STORAGE_KEY_V3) || "null"); } catch (e) { v3 = null; }
+    if (v3 && Array.isArray(v3) && v3.length > 0) {
+      const roster = v3.map(m => {
+        const bs = {};
+        ITEM_DEFS.forEach(d => {
+          bs[d.key] = (m.items && m.items[d.key] && m.items[d.key].size) ? m.items[d.key].size : (d.key === "shoe" ? "270" : "100");
+        });
+        return { id: m.id, dept: m.dept, name: m.name, hire: m.hire, baseSizes: bs };
+      });
+      const yearMap = {};
+      const manualHistory = [];
+      v3.forEach(m => {
+        const items = makeBlankItems(roster.find(r => r.id === m.id).baseSizes);
+        ITEM_DEFS.forEach(d => {
+          if (m.items && m.items[d.key]) {
+            items[d.key] = { ...items[d.key], ...m.items[d.key] };
+          }
+        });
+        yearMap[m.id] = { items, note: m.note || "" };
+        (m.history || []).forEach(h => {
+          manualHistory.push({
+            id: h.id || Date.now() + Math.random(),
+            memberId: m.id,
+            itemKey: h.itemKey || "",
+            item: h.item || "",
+            date: h.date || "",
+            size: h.size || "",
+            note: h.note || ""
+          });
+        });
+      });
+      const prevYear = String(Number(sysYear) - 1);
+      st = {
+        activeYear: sysYear,
+        roster,
+        yearData: { [sysYear]: yearMap, [prevYear]: createEmptyYearRecord(roster, null) },
+        manualHistory
+      };
+    } else {
+      st = buildFreshState();
+    }
+  }
+
+  // Ensure every roster member has an entry for every stored year
+  if (!st.yearData) st.yearData = {};
+  if (!st.manualHistory) st.manualHistory = [];
+  if (!st.activeYear) st.activeYear = sysYear;
+
+  // Automatic year rollover when the calendar year advances
+  if (Number(sysYear) > Number(st.activeYear)) {
+    const oldYear = st.activeYear;
+    if (!st.yearData[oldYear]) {
+      st.yearData[oldYear] = createEmptyYearRecord(st.roster, null);
+    }
+    if (!st.yearData[sysYear]) {
+      st.yearData[sysYear] = createEmptyYearRecord(st.roster, st.yearData[oldYear]);
+    }
+    st.activeYear = sysYear;
+    rolloverNoticeText = `새 연도(${sysYear}년)가 시작되었습니다. 작년(${oldYear}년) 자료는 자동 저장되었으며 위 연도 탭에서 언제든 확인·수정할 수 있습니다.`;
+  }
+
+  if (!st.yearData[sysYear]) {
+    const knownYears = Object.keys(st.yearData).sort((a,b) => b.localeCompare(a));
+    const latestPrev = knownYears.length ? st.yearData[knownYears[0]] : null;
+    st.yearData[sysYear] = createEmptyYearRecord(st.roster, latestPrev);
+  }
+
+  return st;
+}
+
+let state = loadState();
+let selectedYear = state.activeYear;
 let currentDept = "ALL";
-let currentMode = "manage";
-let currentFilter = "all";
-let selectedYear = String(new Date().getFullYear());
+let currentMode = "manage"; // 'manage' | 'yearly'
 let openIds = new Set();
 let cachedImageBase64 = "";
+let pendingSameDate = null;
+let resetStep = 0;
 
 function save() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(members));
+  localStorage.setItem(STORAGE_KEY_V4, JSON.stringify(state));
+}
+save();
+
+function ensureYearMemberRecord(year, memberId) {
+  if (!state.yearData[year]) {
+    const prevYears = Object.keys(state.yearData).filter(y => Number(y) < Number(year)).sort((a,b) => b.localeCompare(a));
+    const src = prevYears.length ? state.yearData[prevYears[0]] : null;
+    state.yearData[year] = createEmptyYearRecord(state.roster, src);
+  }
+  if (!state.yearData[year][memberId]) {
+    const m = state.roster.find(r => r.id === memberId);
+    const bs = m ? m.baseSizes : makeBaseSizes("100","32","100","100","270");
+    state.yearData[year][memberId] = { items: makeBlankItems(bs), note: "" };
+  }
+  return state.yearData[year][memberId];
 }
 
 function esc(s) {
   return String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 }
 
-function isMemberDone(m) {
-  // Considered confirmed if no item is left as '확인안됨' ("")
-  return ITEM_DEFS.every(def => (m.items[def.key]?.status || "") !== "");
+function getAllYearsSorted() {
+  const set = new Set(Object.keys(state.yearData));
+  set.add(state.activeYear);
+  state.manualHistory.forEach(h => {
+    if (h.date && h.date.length >= 4) set.add(h.date.slice(0, 4));
+  });
+  return Array.from(set).sort((a, b) => b.localeCompare(a));
 }
 
-function hasMemberExOrChg(m) {
+function isMemberDoneInYear(m, year) {
+  const rec = ensureYearMemberRecord(year, m.id);
+  return ITEM_DEFS.every(def => (rec.items[def.key]?.status || "") !== "");
+}
+
+function hasMemberExOrChgInYear(m, year) {
+  const rec = ensureYearMemberRecord(year, m.id);
   return ITEM_DEFS.some(def => {
-    const it = m.items[def.key];
+    const it = rec.items[def.key];
     return it && (it.chg || it.exchangeTo);
   });
 }
 
 function getDeptList() {
   const set = new Set();
-  members.forEach(m => { if (m.dept) set.add(m.dept); });
+  state.roster.forEach(m => { if (m.dept) set.add(m.dept); });
   return Array.from(set);
 }
 
 function getVisibleMembers() {
-  return currentDept === "ALL" ? members : members.filter(m => m.dept === currentDept);
+  return currentDept === "ALL" ? state.roster : state.roster.filter(m => m.dept === currentDept);
 }
 
 function setDept(d) {
@@ -542,20 +858,41 @@ function setMode(mode) {
   currentMode = mode;
   document.getElementById("mode-manage").classList.toggle("active", mode === "manage");
   document.getElementById("mode-yearly").classList.toggle("active", mode === "yearly");
-  document.getElementById("manage-tabs").style.display = mode === "manage" ? "flex" : "none";
-  document.getElementById("year-tabs").style.display = mode === "yearly" ? "flex" : "none";
-  render();
-}
-
-function setFilter(f, btn) {
-  currentFilter = f;
-  document.querySelectorAll("#manage-tabs .tab").forEach(t => t.classList.remove("active"));
-  btn.classList.add("active");
   render();
 }
 
 function setYear(yr) {
-  selectedYear = yr;
+  selectedYear = String(yr);
+  if (!state.yearData[selectedYear]) {
+    ensureYearMemberRecord(selectedYear, state.roster[0]?.id || 1);
+    save();
+  }
+  render();
+}
+
+function openAddYearModal() {
+  const yrs = getAllYearsSorted().map(Number);
+  const nextYr = (yrs.length ? Math.max(...yrs) : Number(getSysYear())) + 1;
+  document.getElementById("new-year-input").value = nextYr;
+  openModal("addYearModal");
+}
+
+function createAndSwitchYear() {
+  const yrVal = String(document.getElementById("new-year-input").value || "").trim();
+  if (!/^\d{4}$/.test(yrVal)) {
+    alert("연도를 4자리 숫자로 입력해 주세요. (예: 2027)");
+    return;
+  }
+  if (!state.yearData[yrVal]) {
+    const srcMap = state.yearData[selectedYear] || state.yearData[state.activeYear] || null;
+    state.yearData[yrVal] = createEmptyYearRecord(state.roster, srcMap);
+    if (Number(yrVal) > Number(state.activeYear)) {
+      rolloverNoticeText = `${yrVal}년 새 입력 화면을 만들었습니다. 이전 연도 자료는 그대로 저장되어 있습니다.`;
+    }
+  }
+  selectedYear = yrVal;
+  save();
+  closeModal("addYearModal");
   render();
 }
 
@@ -565,29 +902,11 @@ function toggleCard(id) {
   render();
 }
 
-function syncHistory(m, def, it) {
-  if (!it.date) return;
-  if (!m.history) m.history = [];
-  const yr = it.date.slice(0, 4);
-  const itemName = it.exchangeTo ? `${def.label} [교환→${it.exchangeTo}]` : def.label;
-  const szTxt = `${it.chg || it.size} (${it.qty || 1}개)`;
-  const existing = m.history.find(h => h.itemKey === def.key && (h.date || "").slice(0, 4) === yr);
-  if (existing) {
-    existing.date = it.date;
-    existing.item = itemName;
-    existing.size = szTxt;
-  } else {
-    m.history.push({ id: Date.now() + Math.random(), itemKey: def.key, item: itemName, date: it.date, size: szTxt, note: it.exchangeTo ? "교환" : "" });
-  }
-  m.history.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
-}
-
 function updateItem(memberId, itemKey, prop, val) {
-  const m = members.find(x => x.id === memberId);
-  if (!m) return;
+  const rec = ensureYearMemberRecord(selectedYear, memberId);
   const def = ITEM_DEFS.find(d => d.key === itemKey);
-  const it = m.items[itemKey];
-  if (!it) return;
+  const it = rec.items[itemKey];
+  if (!it || !def) return;
 
   if (prop === "qty") {
     it.qty = Number(val);
@@ -596,32 +915,67 @@ function updateItem(memberId, itemKey, prop, val) {
   }
 
   if (prop === "status" && val === "수령" && !it.date) {
-    it.date = todayStr();
+    // Default date to today if in active year, else keep empty or year-matched
+    it.date = selectedYear === getSysYear() ? todayStr() : `${selectedYear}-01-01`;
   }
-  if (it.date && (prop === "status" || prop === "date" || prop === "chg" || prop === "qty" || prop === "exchangeTo")) {
-    syncHistory(m, def, it);
+
+  // Ask to apply same date across season siblings (하계 / 춘추 / 동계)
+  if (prop === "date" && val && SEASON_CATS.includes(def.cat)) {
+    const siblings = ITEM_DEFS.filter(d => {
+      if (d.cat !== def.cat || d.key === def.key) return false;
+      const sit = rec.items[d.key];
+      return sit && sit.status !== "대상아님" && sit.date !== val;
+    });
+    if (siblings.length > 0) {
+      save();
+      render();
+      pendingSameDate = { memberId, year: selectedYear, cat: def.cat, date: val, siblingKeys: siblings.map(s => s.key) };
+      document.getElementById("same-date-msg").innerHTML =
+        `<b>[${def.cat}]</b>의 나머지 품목에도 동일한 지급일(<b>${esc(val)}</b>)을 입력할까요?`;
+      document.getElementById("same-date-list").innerHTML =
+        `• 적용 대상: <b>${siblings.map(s => s.label).join(", ")}</b>` +
+        `<br><span style="font-size:11px;color:#64748B;">('대상아님'으로 체크된 품목은 자동 제외됩니다.)</span>`;
+      openModal("sameDateModal");
+      return;
+    }
   }
+
   save();
   render();
 }
 
+function closeSameDateModal(applyAll) {
+  if (applyAll && pendingSameDate) {
+    const rec = ensureYearMemberRecord(pendingSameDate.year, pendingSameDate.memberId);
+    pendingSameDate.siblingKeys.forEach(k => {
+      if (rec.items[k] && rec.items[k].status !== "대상아님") {
+        rec.items[k].date = pendingSameDate.date;
+      }
+    });
+    save();
+    if (window.AndroidBridge && window.AndroidBridge.showToast) {
+      window.AndroidBridge.showToast(`[${pendingSameDate.cat}] 동일 지급일 적용 완료`);
+    }
+  }
+  pendingSameDate = null;
+  closeModal("sameDateModal");
+  render();
+}
+
 function setNote(memberId, val) {
-  const m = members.find(x => x.id === memberId);
-  if (!m) return;
-  m.note = val;
+  const rec = ensureYearMemberRecord(selectedYear, memberId);
+  rec.note = val;
   save();
 }
 
 function markAllReceived(memberId) {
-  const m = members.find(x => x.id === memberId);
-  if (!m) return;
-  const td = todayStr();
+  const rec = ensureYearMemberRecord(selectedYear, memberId);
+  const defaultDt = selectedYear === getSysYear() ? todayStr() : `${selectedYear}-01-01`;
   ITEM_DEFS.forEach(def => {
-    const it = m.items[def.key];
+    const it = rec.items[def.key];
     if (it.status !== "대상아님") {
       it.status = "수령";
-      if (!it.date) it.date = td;
-      syncHistory(m, def, it);
+      if (!it.date) it.date = defaultDt;
     }
   });
   openIds.delete(memberId);
@@ -629,8 +983,48 @@ function markAllReceived(memberId) {
   render();
 }
 
-function makeItemHtml(m, def) {
-  const it = m.items[def.key];
+function getMemberAllHistory(memberId) {
+  const rows = [];
+  Object.keys(state.yearData).forEach(yr => {
+    const rec = state.yearData[yr] && state.yearData[yr][memberId];
+    if (!rec || !rec.items) return;
+    ITEM_DEFS.forEach(d => {
+      const it = rec.items[d.key];
+      if (it && it.date) {
+        const itemLabel = it.exchangeTo ? `${d.label} [교환→${it.exchangeTo}]` : d.label;
+        const szTxt = `${it.chg || it.size} (${it.qty ?? 1}개)`;
+        rows.push({
+          source: "year",
+          year: yr,
+          itemKey: d.key,
+          item: itemLabel,
+          date: it.date,
+          size: szTxt,
+          note: it.exchangeTo ? "교환" : (it.status || "")
+        });
+      }
+    });
+  });
+  state.manualHistory.forEach((h, idx) => {
+    if (h.memberId === memberId) {
+      rows.push({
+        source: "manual",
+        manualIdx: idx,
+        year: (h.date || "").slice(0, 4),
+        itemKey: h.itemKey || "",
+        item: h.item || "",
+        date: h.date || "",
+        size: h.size || "",
+        note: h.note || ""
+      });
+    }
+  });
+  rows.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+  return rows;
+}
+
+function makeItemHtml(m, rec, def) {
+  const it = rec.items[def.key];
   const sizeOpts = ['<option value="">사이즈 유지</option>']
     .concat(def.sizes.map(s => `<option value="${s}" ${it.chg===s?'selected':''}>${s} 변경</option>`)).join("");
   const qtyOpts = [0,1,2,3,4,5].map(q => `<option value="${q}" ${Number(it.qty)===q?'selected':''}>수량 ${q}</option>`).join("");
@@ -653,7 +1047,7 @@ function makeItemHtml(m, def) {
           ${def.label}
           ${it.exchangeTo ? `<span class="badge badge-ex">교환→${esc(it.exchangeTo)}</span>` : ""}
         </span>
-        <span class="orig-size">기존: <b>${esc(it.size)}</b></span>
+        <span class="orig-size">기준: <b>${esc(it.size)}</b></span>
       </div>
       <div class="status-grid">${stBtns}</div>
       <div class="controls-row">
@@ -665,36 +1059,29 @@ function makeItemHtml(m, def) {
     </div>`;
 }
 
-function getAllYears() {
-  const yrs = new Set(["2027", "2026", "2025", String(new Date().getFullYear())]);
-  members.forEach(m => (m.history || []).forEach(h => { if (h.date && h.date.length >= 4) yrs.add(h.date.slice(0, 4)); }));
-  return Array.from(yrs).sort((a, b) => b.localeCompare(a));
-}
-
 function renderYearlyView(visMembers) {
-  const years = getAllYears();
-  if (!years.includes(selectedYear)) selectedYear = years[0];
-  document.getElementById("year-tabs").innerHTML = years.map(y =>
-    `<button class="tab ${selectedYear===y?'active':''}" onclick="setYear('${y}')">${y}년</button>`
-  ).join("");
-
-  const findDate = (m, def) => {
-    const rec = (m.history || []).find(h => (h.itemKey === def.key || (h.item || "").startsWith(def.label)) && (h.date || "").startsWith(selectedYear));
-    return rec ? `<span class="yr-date">${rec.date.slice(5)}</span><br><span style="font-size:9.5px;color:#64748B;">${esc(rec.size)}</span>` : `<span class="yr-none">-</span>`;
+  const findCell = (m, def) => {
+    const hist = getMemberAllHistory(m.id);
+    const match = hist.find(h => (h.itemKey === def.key || h.item.startsWith(def.label)) && (h.date || "").startsWith(selectedYear));
+    if (!match) return `<span class="yr-none">-</span>`;
+    const exTag = match.note === "교환" ? `<span style="color:#7C3AED;font-weight:700;">[교환]</span><br>` : "";
+    return `${exTag}<span class="yr-date">${match.date.slice(5)}</span><br><span style="font-size:9.5px;color:#64748B;">${esc(match.size)}</span>`;
   };
 
   const ths = ITEM_DEFS.map(d => `<th>${d.short}</th>`).join("");
   const rowsHtml = visMembers.map(m => `
     <tr>
       <td style="font-weight:700;background:#F8FAFC;position:sticky;left:0;">${esc(m.name)}</td>
-      ${ITEM_DEFS.map(d => `<td>${findDate(m, d)}</td>`).join("")}
+      ${ITEM_DEFS.map(d => `<td>${findCell(m, d)}</td>`).join("")}
     </tr>
   `).join("");
 
   const allEvents = [];
   visMembers.forEach(m => {
-    (m.history || []).forEach(h => {
-      if ((h.date || "").startsWith(selectedYear)) allEvents.push({ name: m.name, dept: m.dept, ...h });
+    getMemberAllHistory(m.id).forEach(h => {
+      if ((h.date || "").startsWith(selectedYear)) {
+        allEvents.push({ name: m.name, dept: m.dept, ...h });
+      }
     });
   });
   allEvents.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
@@ -703,7 +1090,7 @@ function renderYearlyView(visMembers) {
     ? allEvents.map(e => `
         <div class="hist-item">
           <span><b>${esc(e.date)}</b> · ${esc(e.name)} · ${esc(e.item)} ${esc(e.size)}</span>
-          <span style="font-size:10.5px;color:var(--muted);">${esc(e.note || "")}</span>
+          <span style="font-size:10.5px;color:${e.note==='교환'?'#7C3AED':'var(--muted)'};">${esc(e.note || "")}</span>
         </div>`).join("")
     : `<div style="text-align:center;padding:18px 0;color:var(--muted);font-size:12px;">${selectedYear}년 등록된 지급 이력이 없습니다.</div>`;
 
@@ -721,17 +1108,45 @@ function renderYearlyView(visMembers) {
     </div>`;
 }
 
+function renderBanner() {
+  const wrap = document.getElementById("year-banner-wrap");
+  if (rolloverNoticeText) {
+    wrap.innerHTML = `<div class="year-banner rollover"><span>${esc(rolloverNoticeText)}</span><button class="banner-btn" onclick="rolloverNoticeText=''; renderBanner();">닫기</button></div>`;
+  } else if (selectedYear !== state.activeYear) {
+    wrap.innerHTML = `<div class="year-banner"><span><b>${selectedYear}년</b> 저장 자료 조회·수정 중입니다.</span><button class="banner-btn" onclick="setYear('${state.activeYear}')">${state.activeYear}년으로</button></div>`;
+  } else {
+    wrap.innerHTML = "";
+  }
+}
+
 function render() {
-  // Update Department Selector
+  // Update Year Tabs (shared for both 인원별 관리 and 연도별 지급이력)
+  const years = getAllYearsSorted();
+  if (!years.includes(selectedYear)) selectedYear = years[0];
+  document.getElementById("year-tabs").innerHTML =
+    years.map(y => {
+      const label = y === state.activeYear ? `${y}년 (올해)` : `${y}년`;
+      return `<button class="tab ${selectedYear===y?'active':''}" onclick="setYear('${y}')">${label}</button>`;
+    }).join("") +
+    `<button class="tab add-yr" onclick="openAddYearModal()">+ 새 연도</button>`;
+
+  document.getElementById("header-year-sub").textContent =
+    selectedYear === state.activeYear ? `${selectedYear}년 메인 입력 화면` : `${selectedYear}년 저장 자료 조회·수정 중`;
+
+  document.getElementById("splash-year-label").textContent = `${state.activeYear}년 피복 및 안전화 통합 관리`;
+
+  renderBanner();
+
+  // Department Selector
   const depts = getDeptList();
   const deptSel = document.getElementById("dept-select");
-  deptSel.innerHTML = `<option value="ALL">전체 부서 (${members.length}명)</option>` +
-    depts.map(d => `<option value="${esc(d)}" ${currentDept===d?'selected':''}>${esc(d)} (${members.filter(m=>m.dept===d).length}명)</option>`).join("");
+  deptSel.innerHTML = `<option value="ALL">전체 부서 (${state.roster.length}명)</option>` +
+    depts.map(d => `<option value="${esc(d)}" ${currentDept===d?'selected':''}>${esc(d)} (${state.roster.filter(m=>m.dept===d).length}명)</option>`).join("");
 
   const visMembers = getVisibleMembers();
   const total = visMembers.length;
-  const doneCnt = visMembers.filter(isMemberDone).length;
-  const exCnt = visMembers.filter(hasMemberExOrChg).length;
+  const doneCnt = visMembers.filter(m => isMemberDoneInYear(m, selectedYear)).length;
+  const exCnt = visMembers.filter(m => hasMemberExOrChgInYear(m, selectedYear)).length;
 
   document.getElementById("st-total").textContent = total;
   document.getElementById("st-done").textContent = doneCnt;
@@ -744,47 +1159,48 @@ function render() {
     return;
   }
 
-  const filtered = visMembers.filter(m => {
-    if (currentFilter === "done") return isMemberDone(m);
-    if (currentFilter === "wait") return !isMemberDone(m);
-    if (currentFilter === "exchanged") return hasMemberExOrChg(m);
-    return true;
-  });
-
   const listEl = document.getElementById("list");
-  if (!filtered.length) {
-    listEl.innerHTML = `<div style="text-align:center;padding:40px 0;color:var(--muted);font-size:13.5px;">해당하는 인원이 없습니다.</div>`;
+  if (!visMembers.length) {
+    listEl.innerHTML = `<div style="text-align:center;padding:40px 0;color:var(--muted);font-size:13.5px;">등록된 인원이 없습니다.</div>`;
     return;
   }
 
   const categories = ["하계 피복", "춘추 피복", "동계 피복", "안전화"];
 
-  listEl.innerHTML = filtered.map(m => {
-    const done = isMemberDone(m);
-    const exOrChg = hasMemberExOrChg(m);
+  listEl.innerHTML = visMembers.map(m => {
+    const rec = ensureYearMemberRecord(selectedYear, m.id);
+    const done = isMemberDoneInYear(m, selectedYear);
+    const exOrChg = hasMemberExOrChgInYear(m, selectedYear);
     const isOpen = openIds.has(m.id);
 
     const pills = ITEM_DEFS.map(def => {
-      const it = m.items[def.key];
+      const it = rec.items[def.key];
       const sz = it.chg ? `${it.size}→${it.chg}` : it.size;
       const stCls = it.status ? `st-${it.status}` : "";
       const exCls = it.exchangeTo ? "exchanged" : "";
       const exTag = it.exchangeTo ? `[교환]` : "";
       const qTag = it.qty > 1 ? `x${it.qty}` : "";
-      return `<span class="mini-pill ${stCls} ${exCls}">${exTag}${def.short} ${sz}${qTag}${it.status?'('+it.status+')':''}</span>`;
+      const dtTag = it.date ? ` ${it.date.slice(5)}` : "";
+      return `<span class="mini-pill ${stCls} ${exCls}">${exTag}${def.short} ${sz}${qTag}${it.status?'('+it.status+')':''}${dtTag}</span>`;
     }).join("");
 
     const bodySections = categories.map(cat => {
-      const catItems = ITEM_DEFS.filter(d => d.cat === cat).map(d => makeItemHtml(m, d)).join("");
-      return `<div class="cat-title">${cat}</div>${catItems}`;
+      const hint = SEASON_CATS.includes(cat) ? `<span class="cat-hint">날짜 1개 입력 시 같은 계절 일괄 확인</span>` : "";
+      const catItems = ITEM_DEFS.filter(d => d.cat === cat).map(d => makeItemHtml(m, rec, d)).join("");
+      return `<div class="cat-title"><span>${cat}</span>${hint}</div>${catItems}`;
     }).join("");
 
-    const histList = (m.history || []).map((h, idx) => `
-      <div class="hist-item">
-        <span><b>${esc(h.date)}</b> · ${esc(h.item)} ${esc(h.size)} ${h.note ? `<span style="color:var(--purple);">[${esc(h.note)}]</span>` : ""}</span>
-        <button class="hist-del" onclick="deleteHistory(${m.id}, ${idx})">✕</button>
-      </div>
-    `).join("") || `<div style="font-size:11.5px;color:var(--muted);padding:4px 0;">지급 이력이 없습니다.</div>`;
+    const allHist = getMemberAllHistory(m.id);
+    const histList = allHist.map(h => {
+      const delBtn = h.source === "manual"
+        ? `<button class="hist-del" onclick="deleteManualHistory(${h.manualIdx})">✕</button>`
+        : `<button class="hist-del" onclick="clearYearItemDate('${h.year}', ${m.id}, '${h.itemKey}')">✕</button>`;
+      return `
+        <div class="hist-item">
+          <span><b>${esc(h.date)}</b> · ${esc(h.item)} ${esc(h.size)} ${h.note ? `<span style="color:${h.note==='교환'?'var(--purple)':'var(--muted)'};">[${esc(h.note)}]</span>` : ""}</span>
+          ${delBtn}
+        </div>`;
+    }).join("") || `<div style="font-size:11.5px;color:var(--muted);padding:4px 0;">지급 이력이 없습니다.</div>`;
 
     return `
       <div class="card ${done?'done':''} ${isOpen?'open':''}">
@@ -795,7 +1211,7 @@ function render() {
               ${done ? '<span class="badge badge-done">확인완료</span>' : '<span class="badge badge-wait">확인안됨</span>'}
               ${exOrChg ? '<span class="badge badge-ex">교환/변경</span>' : ''}
             </div>
-            <div class="hire-date">${esc(m.dept)} · 입사 ${esc(m.hire)} · 이력 ${(m.history||[]).length}건</div>
+            <div class="hire-date">${esc(m.dept)} · 입사 ${esc(m.hire)} · 누적 이력 ${allHist.length}건</div>
           </div>
           <div style="font-size:17px;color:var(--muted);">${isOpen ? '▲' : '▼'}</div>
         </div>
@@ -803,23 +1219,146 @@ function render() {
         <div class="card-body">
           ${bodySections}
           <div class="field" style="margin-top:8px;">
-            <label>비고 (휴직/병가/특이사항)</label>
-            <input value="${esc(m.note)}" placeholder="특이사항 입력" oninput="setNote(${m.id}, this.value)">
+            <label>${selectedYear}년 비고 (휴직/병가/특이사항)</label>
+            <input value="${esc(rec.note)}" placeholder="특이사항 입력" oninput="setNote(${m.id}, this.value)">
           </div>
           <div class="history-box">
             <div class="history-head">
-              <span>${esc(m.name)} 지급 이력</span>
+              <span>${esc(m.name)} 전체 연도 지급 이력</span>
               <button class="history-add-btn" onclick="openHistModal(${m.id})">+ 과거/추가 이력</button>
             </div>
             ${histList}
           </div>
-          <button class="quick-done-btn" onclick="markAllReceived(${m.id})">대상 품목 전체 [수령] + 오늘 날짜 일괄 처리</button>
+          <button class="quick-done-btn" onclick="markAllReceived(${m.id})">${selectedYear}년 대상 품목 전체 [수령] 일괄 처리</button>
         </div>
       </div>`;
   }).join("");
 }
 
-// File Import (called from AndroidBridge)
+/* ===== Two-Step Reset ===== */
+function openResetStep1() {
+  resetStep = 1;
+  document.getElementById("reset-title").textContent = "초기화 확인 (1/2)";
+  document.getElementById("reset-title").style.color = "#B45309";
+  document.getElementById("reset-body").innerHTML =
+    `저장된 <b>모든 연도별 자료, 추가 인원, 지급 이력</b>을 초기 상태로 되돌릴까요?`;
+  const btn = document.getElementById("reset-confirm-btn");
+  btn.textContent = "다음 (1차 확인)";
+  btn.style.background = "#D97706";
+  openModal("resetModal");
+}
+
+function handleResetConfirm() {
+  if (resetStep === 1) {
+    resetStep = 2;
+    document.getElementById("reset-title").textContent = "최종 초기화 확인 (2/2)";
+    document.getElementById("reset-title").style.color = "#DC2626";
+    document.getElementById("reset-body").innerHTML =
+      `<b>정말로 초기화하시겠습니까?</b><br>이 작업을 실행하면 저장된 과거 연도 기록과 모든 체크 내역이 영구 삭제되며 복구할 수 없습니다.`;
+    const btn = document.getElementById("reset-confirm-btn");
+    btn.textContent = "최종 초기화 실행";
+    btn.style.background = "#DC2626";
+    return;
+  }
+  if (resetStep === 2) {
+    state = buildFreshState();
+    selectedYear = state.activeYear;
+    currentDept = "ALL";
+    rolloverNoticeText = "";
+    openIds.clear();
+    save();
+    closeModal("resetModal");
+    render();
+    if (window.AndroidBridge && window.AndroidBridge.showToast) {
+      window.AndroidBridge.showToast("모든 데이터가 초기화되었습니다.");
+    }
+  }
+}
+
+/* ===== History Management ===== */
+function openHistModal(memberId) {
+  const m = state.roster.find(x => x.id === memberId);
+  if (!m) return;
+  document.getElementById("hist-member-id").value = memberId;
+  document.getElementById("hist-modal-title").textContent = `${m.name} 과거/추가 지급 이력`;
+  document.getElementById("hist-item").innerHTML = ITEM_DEFS.map(d => `<option value="${d.key}">${d.label}</option>`).join("");
+  document.getElementById("hist-date").value = todayStr();
+  document.getElementById("hist-size").value = "";
+  document.getElementById("hist-note").value = "";
+  openModal("histModal");
+}
+
+function saveHistoryRecord() {
+  const memberId = Number(document.getElementById("hist-member-id").value);
+  const itemKey = document.getElementById("hist-item").value;
+  const def = ITEM_DEFS.find(d => d.key === itemKey);
+  const date = document.getElementById("hist-date").value;
+  const size = document.getElementById("hist-size").value.trim() || "-";
+  const note = document.getElementById("hist-note").value.trim();
+  if (!date) { alert("지급 날짜를 선택해 주세요."); return; }
+  state.manualHistory.push({ id: Date.now(), memberId, itemKey, item: def ? def.label : itemKey, date, size, note });
+  save();
+  closeModal("histModal");
+  render();
+}
+
+function deleteManualHistory(idx) {
+  if (confirm("이 추가 지급 이력을 삭제할까요?")) {
+    state.manualHistory.splice(idx, 1);
+    save();
+    render();
+  }
+}
+
+function clearYearItemDate(yr, memberId, itemKey) {
+  if (confirm(`${yr}년 해당 품목의 지급 날짜 기록을 지울까요?`)) {
+    if (state.yearData[yr] && state.yearData[yr][memberId] && state.yearData[yr][memberId].items[itemKey]) {
+      state.yearData[yr][memberId].items[itemKey].date = "";
+      save();
+      render();
+    }
+  }
+}
+
+/* ===== Splash Screen Controls ===== */
+function enterMainApp() {
+  document.getElementById("splash-screen").classList.add("hidden");
+}
+
+function applySplashDataUrl(dataUrl) {
+  const img = document.getElementById("splash-img");
+  const fb = document.getElementById("splash-fallback");
+  if (dataUrl && dataUrl.startsWith("data:image/")) {
+    img.src = dataUrl;
+    img.style.display = "block";
+    fb.style.display = "none";
+  } else {
+    img.style.display = "none";
+    fb.style.display = "flex";
+  }
+}
+
+function pickSplashImage() {
+  if (window.AndroidBridge && window.AndroidBridge.openSplashImagePicker) {
+    window.AndroidBridge.openSplashImagePicker();
+  } else {
+    alert("안드로이드 앱에서 저장한 항공기 이미지를 시작화면으로 설정할 수 있습니다.");
+  }
+}
+
+window.onSplashImageSelected = function(dataUrl) {
+  applySplashDataUrl(dataUrl);
+  document.getElementById("splash-screen").classList.remove("hidden");
+};
+
+function initSplash() {
+  if (window.AndroidBridge && window.AndroidBridge.getSplashImageDataUrl) {
+    const dataUrl = window.AndroidBridge.getSplashImageDataUrl();
+    applySplashDataUrl(dataUrl);
+  }
+}
+
+/* ===== Bulk File Import ===== */
 function openImportPicker() {
   if (window.AndroidBridge && window.AndroidBridge.openImportFilePicker) {
     window.AndroidBridge.openImportFilePicker();
@@ -832,7 +1371,6 @@ window.onImportFileResult = function(rowsJson) {
   try {
     const rows = JSON.parse(rowsJson);
     let added = 0;
-    // Detect header row containing '부서' and '성명'
     let headerIdx = -1;
     let colDept = 0, colName = 1, colHire = 2, colSt = 3, colSb = 7, colSj = 11, colSl = 16;
 
@@ -841,9 +1379,7 @@ window.onImportFileResult = function(rowsJson) {
       const dIdx = r.indexOf("부서");
       const nIdx = r.indexOf("성명");
       if (dIdx >= 0 && nIdx >= 0) {
-        headerIdx = i;
-        colDept = dIdx;
-        colName = nIdx;
+        headerIdx = i; colDept = dIdx; colName = nIdx;
         const hIdx = r.indexOf("입사일");
         if (hIdx >= 0) colHire = hIdx;
         break;
@@ -856,21 +1392,18 @@ window.onImportFileResult = function(rowsJson) {
       const dept = String(r[colDept] || "").trim();
       const name = String(r[colName] || "").trim();
       if (!dept || !name || name === "성명") continue;
-      // Skip duplicate dept+name
-      if (members.some(m => m.dept === dept && m.name === name)) continue;
+      if (state.roster.some(m => m.dept === dept && m.name === name)) continue;
 
       const hire = String(r[colHire] || "-").trim();
       const st = String(r[colSt] || "100").trim() || "100";
       const sb = String(r[colSb] || "32").trim() || "32";
       const sj = String(r[colSj] || st).trim() || st;
       const sl = String(r[colSl] || st).trim() || st;
+      const newId = Date.now() + Math.floor(Math.random() * 100000);
+      const bs = makeBaseSizes(st, sb, sj, sl, "270");
 
-      members.push({
-        id: Date.now() + Math.random(),
-        dept, name, hire,
-        items: makeDefaultItems(st, sb, sj, sl, "270"),
-        note: "", history: []
-      });
+      state.roster.push({ id: newId, dept, name, hire, baseSizes: bs });
+      ensureYearMemberRecord(selectedYear, newId);
       added++;
     }
 
@@ -882,50 +1415,11 @@ window.onImportFileResult = function(rowsJson) {
   }
 };
 
-function openHistModal(memberId) {
-  const m = members.find(x => x.id === memberId);
-  if (!m) return;
-  document.getElementById("hist-member-id").value = memberId;
-  document.getElementById("hist-modal-title").textContent = `${m.name} 지급 이력 추가`;
-  document.getElementById("hist-item").innerHTML = ITEM_DEFS.map(d => `<option value="${d.key}">${d.label}</option>`).join("");
-  document.getElementById("hist-date").value = todayStr();
-  document.getElementById("hist-size").value = "";
-  document.getElementById("hist-note").value = "";
-  openModal("histModal");
-}
-
-function saveHistoryRecord() {
-  const id = Number(document.getElementById("hist-member-id").value);
-  const m = members.find(x => x.id === id);
-  if (!m) return;
-  const itemKey = document.getElementById("hist-item").value;
-  const def = ITEM_DEFS.find(d => d.key === itemKey);
-  const date = document.getElementById("hist-date").value;
-  const size = document.getElementById("hist-size").value.trim() || "-";
-  const note = document.getElementById("hist-note").value.trim();
-  if (!date) { alert("지급 날짜를 선택해 주세요."); return; }
-  if (!m.history) m.history = [];
-  m.history.push({ id: Date.now(), itemKey, item: def ? def.label : itemKey, date, size, note });
-  m.history.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
-  save();
-  closeModal("histModal");
-  render();
-}
-
-function deleteHistory(memberId, idx) {
-  const m = members.find(x => x.id === memberId);
-  if (!m || !m.history) return;
-  if (confirm("이 지급 이력을 삭제할까요?")) {
-    m.history.splice(idx, 1);
-    save();
-    render();
-  }
-}
-
+/* ===== Export XLSX & Email PNG ===== */
 function buildXlsxPayloadJson() {
   const visMembers = getVisibleMembers();
-  const s1Headers = ["부서", "성명", "입사일"];
-  const s1Widths = [24, 10, 12];
+  const s1Headers = ["연도", "부서", "성명", "입사일"];
+  const s1Widths = [8, 24, 10, 12];
   ITEM_DEFS.forEach(d => {
     s1Headers.push(`${d.short}_사이즈`, `${d.short}_상태`, `${d.short}_수량`, `${d.short}_교환`, `${d.short}_지급일`);
     s1Widths.push(11, 9, 7, 13, 12);
@@ -934,30 +1428,31 @@ function buildXlsxPayloadJson() {
   s1Widths.push(16);
 
   const s1Rows = visMembers.map(m => {
-    const row = [m.dept, m.name, m.hire];
+    const rec = ensureYearMemberRecord(selectedYear, m.id);
+    const row = [selectedYear, m.dept, m.name, m.hire];
     ITEM_DEFS.forEach(d => {
-      const it = m.items[d.key];
+      const it = rec.items[d.key];
       const sz = it.chg ? `${it.size}→${it.chg}` : it.size;
       const ex = it.exchangeTo ? `교환→${it.exchangeTo}` : "";
       row.push(sz, it.status || "확인안됨", String(it.qty ?? 1), ex, it.date || "");
     });
-    row.push(m.note || "");
+    row.push(rec.note || "");
     return row;
   });
 
-  const s2Headers = ["연도", "지급일자", "부서", "성명", "품목", "사이즈/수량", "메모"];
-  const s2Widths = [8, 13, 22, 10, 18, 14, 18];
+  const s2Headers = ["연도", "지급일자", "부서", "성명", "품목", "사이즈/수량", "비고"];
+  const s2Widths = [8, 13, 22, 10, 20, 14, 16];
   const s2Rows = [];
   visMembers.forEach(m => {
-    (m.history || []).forEach(h => {
+    getMemberAllHistory(m.id).forEach(h => {
       s2Rows.push([(h.date || "").slice(0, 4), h.date || "", m.dept, m.name, h.item || "", h.size || "", h.note || ""]);
     });
   });
   s2Rows.sort((a, b) => b[1].localeCompare(a[1]));
 
   return JSON.stringify([
-    { name: "피복지급 현황", headers: s1Headers, rows: s1Rows, widths: s1Widths },
-    { name: "연도별 지급이력", headers: s2Headers, rows: s2Rows, widths: s2Widths }
+    { name: `${selectedYear}년 현황`, headers: s1Headers, rows: s1Rows, widths: s1Widths },
+    { name: "전체 연도별 이력", headers: s2Headers, rows: s2Rows, widths: s2Widths }
   ]);
 }
 
@@ -977,13 +1472,12 @@ function renderAppScreenPngBase64() {
 
   ctx.fillStyle = "#F1F5F9";
   ctx.fillRect(0, 0, W, H);
-
   ctx.fillStyle = "#1E293B";
   ctx.fillRect(0, 0, W, headerH);
 
   ctx.fillStyle = "#FFFFFF";
   ctx.font = "bold 23px 'Malgun Gothic', sans-serif";
-  ctx.fillText("S&K항공 피복지급 현황", 22, 36);
+  ctx.fillText(`S&K항공 피복지급 현황 (${selectedYear}년)`, 22, 36);
 
   ctx.fillStyle = "#CBD5E1";
   ctx.font = "13px 'Malgun Gothic', sans-serif";
@@ -991,8 +1485,8 @@ function renderAppScreenPngBase64() {
   ctx.fillText(`${deptTitle} · 작성일시: ${new Date().toLocaleString("ko-KR")}`, 22, 58);
 
   const total = visMembers.length;
-  const doneCnt = visMembers.filter(isMemberDone).length;
-  const exCnt = visMembers.filter(hasMemberExOrChg).length;
+  const doneCnt = visMembers.filter(m => isMemberDoneInYear(m, selectedYear)).length;
+  const exCnt = visMembers.filter(m => hasMemberExOrChgInYear(m, selectedYear)).length;
   const stats = [
     { lbl: "인원", val: String(total), col: "#FFFFFF" },
     { lbl: "확인완료", val: String(doneCnt), col: "#4ADE80" },
@@ -1016,7 +1510,8 @@ function renderAppScreenPngBase64() {
 
   let y = headerH + pad;
   visMembers.forEach(m => {
-    const done = isMemberDone(m);
+    const rec = ensureYearMemberRecord(selectedYear, m.id);
+    const done = isMemberDoneInYear(m, selectedYear);
     ctx.fillStyle = "#FFFFFF";
     ctx.fillRect(pad, y, W - pad * 2, cardH);
     ctx.strokeStyle = "#CBD5E1";
@@ -1031,11 +1526,10 @@ function renderAppScreenPngBase64() {
     ctx.font = "12px 'Malgun Gothic', sans-serif";
     ctx.fillText(`${m.dept} | 입사 ${m.hire}`, pad + 88, y + 25);
 
-    // 9 items in 3x3 grid
     const cols = 3;
     const iw = (W - pad * 2 - 32 - 16) / cols;
     ITEM_DEFS.forEach((def, idx) => {
-      const it = m.items[def.key];
+      const it = rec.items[def.key];
       const r = Math.floor(idx / cols);
       const c = idx % cols;
       const ix = pad + 16 + c * (iw + 8);
@@ -1051,8 +1545,9 @@ function renderAppScreenPngBase64() {
       const exTxt = it.exchangeTo ? "[교환]" : "";
       const stTxt = it.status || "미확인";
       ctx.fillStyle = "#1E293B";
-      ctx.font = "bold 11px 'Malgun Gothic', sans-serif";
-      ctx.fillText(`${exTxt}${def.short} ${sz} (${stTxt}/${it.qty}개)`, ix + 6, iy + 18);
+      ctx.font = "bold 10.5px 'Malgun Gothic', sans-serif";
+      const dtTxt = it.date ? ` ${it.date.slice(5)}` : "";
+      ctx.fillText(`${exTxt}${def.short} ${sz}(${stTxt}/${it.qty})${dtTxt}`, ix + 6, iy + 18);
     });
 
     y += cardH + gap;
@@ -1064,6 +1559,8 @@ function renderAppScreenPngBase64() {
 function openMailModal() {
   const savedTo = localStorage.getItem(MAIL_TO_KEY);
   if (savedTo) document.getElementById("mail-to").value = savedTo;
+  document.getElementById("mail-modal-title").textContent = `${selectedYear}년 현황 이미지 + 엑셀(.xlsx) 메일 보내기`;
+  document.getElementById("mail-subject").value = `[S&K항공] ${selectedYear}년 피복지급 현황 및 사이즈 조사 결과`;
   cachedImageBase64 = renderAppScreenPngBase64();
   document.getElementById("mail-img-preview").src = cachedImageBase64;
   openModal("mailModal");
@@ -1071,13 +1568,13 @@ function openMailModal() {
 
 function sendMailNow() {
   const to = document.getElementById("mail-to").value.trim();
-  const subject = document.getElementById("mail-subject").value.trim() || "[S&K항공] 피복지급 현황";
+  const subject = document.getElementById("mail-subject").value.trim() || `[S&K항공] ${selectedYear}년 피복지급 현황`;
   const attachImg = document.getElementById("chk-img-file").checked;
   const attachXlsx = document.getElementById("chk-xlsx-file").checked;
   if (to) localStorage.setItem(MAIL_TO_KEY, to);
 
   const visMembers = getVisibleMembers();
-  const plainBody = `[S&K항공 피복지급 현황 - ${currentDept === "ALL" ? "전체 부서" : currentDept}]\n총 ${visMembers.length}명 현황 이미지(PNG)와 엑셀(.xlsx) 파일을 첨부합니다.`;
+  const plainBody = `[S&K항공 ${selectedYear}년 피복지급 현황 - ${currentDept === "ALL" ? "전체 부서" : currentDept}]\n총 ${visMembers.length}명 현황 이미지(PNG)와 엑셀(.xlsx) 파일을 첨부합니다.`;
 
   if (window.AndroidBridge && window.AndroidBridge.sendEmailWithImageAndXlsx) {
     window.AndroidBridge.sendEmailWithImageAndXlsx(
@@ -1094,7 +1591,7 @@ function sendMailNow() {
 
 function exportXlsx() {
   if (window.AndroidBridge && window.AndroidBridge.shareXlsx) {
-    window.AndroidBridge.shareXlsx("SNK_피복지급_현황.xlsx", buildXlsxPayloadJson());
+    window.AndroidBridge.shareXlsx(`SNK_피복지급_현황_${selectedYear}.xlsx`, buildXlsxPayloadJson());
   } else {
     alert("안드로이드 앱에서 실행하면 진짜 엑셀(.xlsx) 파일이 바로 생성됩니다.");
   }
@@ -1114,12 +1611,14 @@ function addMember() {
   const top = document.getElementById("new-top").value || "100";
   const bot = document.getElementById("new-bot").value || "32";
   const shoe = document.getElementById("new-shoe").value || "270";
-  members.push({
-    id: Date.now(), dept, name,
+  const newId = Date.now();
+  const bs = makeBaseSizes(top, bot, top, top, shoe);
+  state.roster.push({
+    id: newId, dept, name,
     hire: document.getElementById("new-date").value || "-",
-    items: makeDefaultItems(top, bot, top, top, shoe),
-    note: "", history: []
+    baseSizes: bs
   });
+  ensureYearMemberRecord(selectedYear, newId);
   save();
   closeModal("addModal");
   document.getElementById("new-name").value = "";
@@ -1129,16 +1628,7 @@ function addMember() {
 function openModal(id) { document.getElementById(id).classList.add("show"); }
 function closeModal(id) { document.getElementById(id).classList.remove("show"); }
 
-function resetAll() {
-  if (confirm("모든 체크 내역과 추가 인원·이력을 초기 상태로 되돌릴까요?")) {
-    members = JSON.parse(JSON.stringify(DEFAULT_DATA));
-    currentDept = "ALL";
-    openIds.clear();
-    save();
-    render();
-  }
-}
-
+initSplash();
 render();
 </script>
 </body>
