@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>검사 3조 근무복 관리</title>
+<style>
+  :root {
+    --navy: #1E293B;
+    --navy-light: #334155;
+    --blue: #2563EB;
+    --green: #16A34A;
+    --green-bg: #DCFCE7;
+    --amber: #D97706;
+    --amber-bg: #FEF3C7;
+    --red: #DC2626;
+    --red-bg: #FEE2E2;
+    --bg: #F1F5F9;
+    --card: #FFFFFF;
+    --border: #E2E8F0;
+    --text: #0F172A;
+    --muted: #64748B;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; padding: 0 0 88px 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif;
+    background: var(--bg); color: var(--text);
+  }
+  .header {
+    background: var(--navy); color: #fff;
+    padding: 16px 16px 14px;
+    position: sticky; top: 0; z-index: 20;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  }
+  .header-top { display: flex; justify-content: space-between; align-items: center; }
+  .header h1 { margin: 0; font-size: 18px; font-weight: 700; }
+  .header .sub { font-size: 12px; color: #CBD5E1; margin-top: 2px; }
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+    margin-top: 12px;
+  }
+  .stat-box {
+    background: rgba(255,255,255,0.1); border-radius: 8px;
+    padding: 8px 4px; text-align: center;
+  }
+  .stat-val { font-size: 16px; font-weight: 700; }
+  .stat-lbl { font-size: 11px; color: #CBD5E1; margin-top: 2px; }
+  .progress-wrap {
+    margin-top: 10px; background: rgba(255,255,255,0.18);
+    height: 6px; border-radius: 99px; overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%; background: #4ADE80; width: 0%;
+    transition: width 0.25s ease;
+  }
+
+  .tabs {
+    display: flex; gap: 6px; padding: 10px 14px;
+    background: #fff; border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+  }
+  .tab {
+    border: 1px solid var(--border); background: #fff; color: var(--muted);
+    padding: 6px 12px; border-radius: 99px; font-size: 13px; font-weight: 600;
+    white-space: nowrap; cursor: pointer;
+  }
+  .tab.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+  .container { padding: 12px 14px; display: flex; flex-direction: column; gap: 12px; }
+
+  .card {
+    background: var(--card); border-radius: 12px;
+    border: 1px solid var(--border); overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .card.done { border-left: 4px solid var(--green); }
+  .card-head {
+    padding: 12px 14px; display: flex; justify-content: space-between; align-items: center;
+    cursor: pointer; background: #fff;
+  }
+  .member-name { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .hire-date { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .badge {
+    font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 99px;
+  }
+  .badge-done { background: var(--green-bg); color: var(--green); }
+  .badge-wait { background: #F1F5F9; color: var(--muted); }
+  .badge-chg { background: var(--amber-bg); color: var(--amber); }
+
+  .mini-summary {
+    padding: 0 14px 10px; display: flex; gap: 6px; flex-wrap: wrap;
+    font-size: 11.5px; color: var(--muted);
+  }
+  .mini-pill {
+    background: #F8FAFC; border: 1px solid var(--border);
+    padding: 2px 7px; border-radius: 6px;
+  }
+  .mini-pill.ok { background: var(--green-bg); color: var(--green); border-color: #BBF7D0; }
+  .mini-pill.no { background: var(--red-bg); color: var(--red); border-color: #FECACA; }
+  .mini-pill.changed { border-color: var(--amber); color: var(--amber); font-weight: 600; }
+
+  .card-body {
+    display: none; padding: 12px 14px 14px;
+    border-top: 1px solid var(--border); background: #FAFAFA;
+  }
+  .card.open .card-body { display: block; }
+
+  .item-row {
+    background: #fff; border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 12px; margin-bottom: 8px;
+  }
+  .item-top {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;
+  }
+  .item-title { font-size: 13.5px; font-weight: 700; }
+  .orig-size { font-size: 12px; color: var(--muted); }
+  .item-controls {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .btn-group { display: flex; gap: 4px; }
+  .status-btn {
+    border: 1px solid var(--border); background: #fff; color: var(--muted);
+    padding: 6px 10px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .status-btn.active-O { background: var(--green); color: #fff; border-color: var(--green); }
+  .status-btn.active-X { background: var(--red); color: #fff; border-color: var(--red); }
+  .status-btn.active- { background: var(--navy-light); color: #fff; border-color: var(--navy-light); }
+
+  select.size-sel {
+    padding: 6px 8px; border-radius: 7px; border: 1px solid var(--border);
+    font-size: 12.5px; background: #fff; color: var(--text); font-weight: 600;
+  }
+  select.size-sel.changed {
+    border-color: var(--amber); background: var(--amber-bg); color: #92400E;
+  }
+
+  .extra-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .field label { display: block; font-size: 11.5px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+  .field input {
+    width: 100%; padding: 8px 10px; border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13px; background: #fff;
+  }
+
+  .quick-done-btn {
+    width: 100%; margin-top: 10px; padding: 10px;
+    border: none; border-radius: 8px; font-size: 13px; font-weight: 700;
+    background: var(--navy); color: #fff; cursor: pointer;
+  }
+
+  .bottom-bar {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+    background: #fff; border-top: 1px solid var(--border);
+    padding: 10px 10px; display: flex; gap: 6px;
+    box-shadow: 0 -2px 10px rgba(0,0,0,0.06);
+  }
+  .action-btn {
+    flex: 1; padding: 11px 6px; border-radius: 10px; border: none;
+    font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
+  }
+  .btn-mail { background: var(--blue); color: #fff; flex: 1.3; }
+  .btn-primary { background: var(--green); color: #fff; flex: 1.1; }
+  .btn-secondary { background: #E2E8F0; color: var(--text); flex: 0.8; }
+
+  /* Modal */
+  .modal-bg {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+    z-index: 50; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-bg.show { display: flex; }
+  .modal {
+    background: #fff; border-radius: 14px; width: 100%; max-width: 440px;
+    max-height: 88vh; overflow-y: auto; padding: 16px;
+  }
+  .modal h2 { margin: 0 0 12px; font-size: 16px; }
+  table.size-tbl { width: 100%; border-collapse: collapse; font-size: 12px; text-align: center; }
+  table.size-tbl th, table.size-tbl td { border: 1px solid var(--border); padding: 6px 4px; }
+  table.size-tbl th { background: #F8FAFC; }
+
+  .chk-row {
+    display: flex; align-items: center; gap: 8px; font-size: 13px;
+    padding: 8px 10px; background: #F8FAFC; border: 1px solid var(--border);
+    border-radius: 8px; margin-bottom: 8px; cursor: pointer;
+  }
+  .chk-row input { width: 16px; height: 16px; margin: 0; }
+  .mail-preview {
+    background: #F8FAFC; border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px; font-size: 12px; color: var(--text); max-height: 150px;
+    overflow-y: auto; margin-top: 8px; line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div>
+      <h1>검사 3조 근무복 관리</h1>
+      <div class="sub">LAH/KUH-KAI 파견 · 회신기한 2027.01.07(목)</div>
+    </div>
+    <button onclick="openAddModal()" style="background:rgba(255,255,255,0.18);color:#fff;border:none;padding:6px 10px;border-radius:8px;font-size:12px;font-weight:700;">+ 인원추가</button>
+  </div>
+  <div class="stats-grid">
+    <div class="stat-box"><div class="stat-val" id="st-total">8</div><div class="stat-lbl">총 인원</div></div>
+    <div class="stat-box"><div class="stat-val" id="st-done" style="color:#4ADE80;">0</div><div class="stat-lbl">확인완료</div></div>
+    <div class="stat-box"><div class="stat-val" id="st-wait" style="color:#FDE047;">8</div><div class="stat-lbl">미확인</div></div>
+    <div class="stat-box"><div class="stat-val" id="st-chg" style="color:#FDBA74;">0</div><div class="stat-lbl">사이즈변경</div></div>
+  </div>
+  <div class="progress-wrap"><div class="progress-bar" id="prog-bar"></div></div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="setFilter('all', this)">전체</button>
+  <button class="tab" onclick="setFilter('wait', this)">미확인</button>
+  <button class="tab" onclick="setFilter('done', this)">확인완료</button>
+  <button class="tab" onclick="setFilter('changed', this)">사이즈변경</button>
+</div>
+
+<div class="container" id="list"></div>
+
+<div class="bottom-bar">
+  <button class="action-btn btn-secondary" onclick="openSizeModal()">사이즈표</button>
+  <button class="action-btn btn-mail" onclick="openMailModal()">메일 보내기</button>
+  <button class="action-btn btn-primary" onclick="exportCSV()">엑셀(CSV)</button>
+  <button class="action-btn btn-secondary" style="flex:0.65;" onclick="resetAll()">초기화</button>
+</div>
+
+<!-- Mail Send Modal -->
+<div class="modal-bg" id="mailModal" onclick="if(event.target===this) closeModal('mailModal')">
+  <div class="modal">
+    <h2>저장된 현황 메일 보내기</h2>
+    <div class="field" style="margin-bottom:8px;">
+      <label>받는 사람 이메일 (여러 명은 쉼표로 구분)</label>
+      <input id="mail-to" type="email" value="ysjeong1@snkaero.com" placeholder="예: recipient@company.com">
+    </div>
+    <div class="field" style="margin-bottom:10px;">
+      <label>메일 제목</label>
+      <input id="mail-subject" value="[검사 3조] 27년 춘하계 근무복 사이즈 및 소요조사 결과">
+    </div>
+
+    <label class="chk-row">
+      <input type="checkbox" id="chk-html-form" checked>
+      <span><b>앱 화면 동일 폼(HTML)</b> 파일 첨부 <span style="color:var(--muted);font-size:11px;">(PC·폰 브라우저에서 앱 그대로 보기)</span></span>
+    </label>
+    <label class="chk-row">
+      <input type="checkbox" id="chk-csv-file" checked>
+      <span><b>엑셀(CSV)</b> 파일 함께 첨부</span>
+    </label>
+
+    <div class="mail-preview" id="mail-preview"></div>
+
+    <div style="display:flex;gap:8px;margin-top:12px;">
+      <button class="quick-done-btn" style="background:#E2E8F0;color:var(--text);margin-top:0;flex:0.6;" onclick="closeModal('mailModal')">취소</button>
+      <button class="quick-done-btn" style="background:var(--blue);margin-top:0;flex:1.4;" onclick="sendMailNow()">메일 앱으로 보내기</button>
+    </div>
+  </div>
+</div>
+
+<!-- Size Reference Modal -->
+<div class="modal-bg" id="sizeModal" onclick="if(event.target===this) closeModal('sizeModal')">
+  <div class="modal">
+    <h2>근무복 사이즈 참조표</h2>
+    <table class="size-tbl">
+      <tr><th>표기</th><th>상의</th><th>하의</th></tr>
+      <tr><td>S</td><td>85</td><td>28</td></tr>
+      <tr><td>M</td><td>90</td><td>30</td></tr>
+      <tr><td>L</td><td>95</td><td>32</td></tr>
+      <tr><td>XL</td><td>100</td><td>34</td></tr>
+      <tr><td>2XL</td><td>105</td><td>36</td></tr>
+      <tr><td>3XL</td><td>110</td><td>38</td></tr>
+      <tr><td>4XL</td><td>115</td><td>40</td></tr>
+      <tr><td>5XL</td><td>120</td><td>42</td></tr>
+      <tr><td>6XL</td><td>125</td><td>44</td></tr>
+      <tr><td>7XL</td><td>130</td><td>46</td></tr>
+      <tr><td>8XL</td><td>135</td><td>48</td></tr>
+      <tr><td>9XL</td><td>140</td><td>-</td></tr>
+    </table>
+    <p style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.5;">
+      ※ 교환 가능(1:1): 춘추점퍼 → 춘추상의·하계상의·하계하의 / 춘추상의 ↔ 하계상의 ↔ 하계하의
+    </p>
+    <button class="quick-done-btn" onclick="closeModal('sizeModal')">닫기</button>
+  </div>
+</div>
+
+<!-- Add Member Modal -->
+<div class="modal-bg" id="addModal" onclick="if(event.target===this) closeModal('addModal')">
+  <div class="modal">
+    <h2>누락 인원 추가</h2>
+    <div class="field" style="margin-bottom:8px;"><label>성명</label><input id="new-name" placeholder="예: 홍길동"></div>
+    <div class="field" style="margin-bottom:8px;"><label>입사일</label><input id="new-date" type="date"></div>
+    <div class="extra-grid">
+      <div class="field"><label>하계 상의</label><input id="new-st" type="number" value="100"></div>
+      <div class="field"><label>하계 하의</label><input id="new-sb" type="number" value="32"></div>
+      <div class="field"><label>춘추 점퍼</label><input id="new-sj" type="number" value="100"></div>
+      <div class="field"><label>춘추 긴팔</label><input id="new-sl" type="number" value="100"></div>
+    </div>
+    <button class="quick-done-btn" onclick="addMember()">추가하기</button>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = "team3_uniform_2027_v1";
+const MAIL_TO_KEY = "team3_uniform_last_mailto";
+const TOP_SIZES = ["85","90","95","100","105","110","115","120","125","130","135","140"];
+const BOT_SIZES = ["26","28","30","32","34","36","38","40","42","44","46","48"];
+
+const DEFAULT_DATA = [
+  { id: 1, dept: "검사 3조(LAH/KUH-KAI 파견)", name: "김선근", hire: "2023-04-24", st: "110", stChg: "", stReq: "", sb: "36", sbChg: "", sbReq: "", sj: "115", sjChg: "", sjReq: "", sl: "115", slChg: "", slReq: "", exchange: "", note: "" },
+  { id: 2, dept: "검사 3조(LAH/KUH-KAI 파견)", name: "배선종", hire: "2024-01-10", st: "100", stChg: "", stReq: "", sb: "32", sbChg: "", sbReq: "", sj: "105", sjChg: "", sjReq: "", sl: "100", slChg: "", slReq: "", exchange: "", note: "" },
+  { id: 3, dept: "검사 3조(LAH/KUH-KAI 파견)", name: "이종길", hire: "2024-03-11", st: "100", stChg: "", stReq: "", sb: "32", sbChg: "", sbReq: "", sj: "100", sjChg: "", sjReq: "", sl: "100", slChg: "", slReq: "", exchange: "", note: "" },
+  { id: 4, dept: "검사 3조(LAH/KUH-KAI 파견)", name: "장승준", hire: "2024-10-07", st: "100", stChg: "", stReq: "", sb: "32", sbChg: "", sbReq: "", sj: "100", sjChg: "", sjReq: "", sl: "100", slChg: "", slReq: "", exchange: "", note: "" },
+  { id: 5, dept: "검사 3조(LAH/KUH-KAI 파견)", name: "신찬우", hire: "2025-01-02", st: "110", stChg: "", stReq: "", sb: "36", sbChg: "", sbReq: "", sj: "110", sjChg: "", sjReq: "", sl: "110", slChg: "", slReq: "", exchange: "", note: "" },
+  { id: 6, dept: "검사 3조(LAH/KUH-KAI 파견)", name: "이승환", hire: "2025-10-27", st: "105", stChg: "", stReq: "", sb: "32", sbChg: "", sbReq: "", sj: "105", sjChg: "", sjReq: "", sl: "105", slChg: "", slReq: "", exchange: "", note: "" },
+  { id: 7, dept: "검사 3조(LAH/KUH-KAI 파견)", name: "이준호", hire: "2023-04-03", st: "105", stChg: "", stReq: "", sb: "32", sbChg: "", sbReq: "", sj: "100", sjChg: "", sjReq: "", sl: "105", slChg: "", slReq: "", exchange: "", note: "" },
+  { id: 8, dept: "검사 3조(LAH/KUH-KAI 파견)", name: "양정화", hire: "2025-10-27", st: "90",  stChg: "", stReq: "", sb: "26", sbChg: "", sbReq: "", sj: "90",  sjChg: "", sjReq: "", sl: "90",  slChg: "", slReq: "", exchange: "", note: "" }
+];
+
+let members = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || JSON.parse(JSON.stringify(DEFAULT_DATA));
+let currentFilter = "all";
+let openIds = new Set();
+
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(members));
+}
+
+function esc(s) {
+  return String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+function isDone(m) {
+  return m.stReq !== "" && m.sbReq !== "" && m.sjReq !== "" && m.slReq !== "";
+}
+
+function hasChange(m) {
+  return !!(m.stChg || m.sbChg || m.sjChg || m.slChg);
+}
+
+function setFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+  btn.classList.add("active");
+  render();
+}
+
+function toggleCard(id) {
+  if (openIds.has(id)) openIds.delete(id);
+  else openIds.add(id);
+  render();
+}
+
+function setReq(id, field, val) {
+  const m = members.find(x => x.id === id);
+  if (!m) return;
+  m[field] = val;
+  save();
+  render();
+}
+
+function setChg(id, field, val) {
+  const m = members.find(x => x.id === id);
+  if (!m) return;
+  m[field] = val;
+  save();
+  render();
+}
+
+function setText(id, field, val) {
+  const m = members.find(x => x.id === id);
+  if (!m) return;
+  m[field] = val;
+  save();
+}
+
+function markAllO(id) {
+  const m = members.find(x => x.id === id);
+  if (!m) return;
+  m.stReq = "O"; m.sbReq = "O"; m.sjReq = "O"; m.slReq = "O";
+  openIds.delete(id);
+  save();
+  render();
+}
+
+function makeItemHtml(m, title, origKey, chgKey, reqKey, sizeList) {
+  const orig = m[origKey];
+  const chg = m[chgKey];
+  const req = m[reqKey];
+  const opts = ['<option value="">변경없음</option>']
+    .concat(sizeList.map(s => `<option value="${s}" ${chg===s?'selected':''}>${s} 변경</option>`)).join("");
+  return `
+    <div class="item-row">
+      <div class="item-top">
+        <span class="item-title">${title}</span>
+        <span class="orig-size">기존 사이즈: <b>${orig}</b></span>
+      </div>
+      <div class="item-controls">
+        <div class="btn-group">
+          <button class="status-btn ${req==='O'?'active-O':''}" onclick="setReq(${m.id},'${reqKey}','O')">수령/신청 O</button>
+          <button class="status-btn ${req==='X'?'active-X':''}" onclick="setReq(${m.id},'${reqKey}','X')">미신청 X</button>
+          <button class="status-btn ${req===''?'active-':''}" onclick="setReq(${m.id},'${reqKey}','')">미확인</button>
+        </div>
+        <select class="size-sel ${chg?'changed':''}" onchange="setChg(${m.id},'${chgKey}',this.value)">${opts}</select>
+      </div>
+    </div>`;
+}
+
+function pillHtml(label, orig, chg, req) {
+  const cls = req === "O" ? "ok" : (req === "X" ? "no" : "");
+  const chgCls = chg ? "changed" : "";
+  const sz = chg ? `${orig}→${chg}` : orig;
+  const st = req ? `(${req})` : "";
+  return `<span class="mini-pill ${cls} ${chgCls}">${label} ${sz}${st}</span>`;
+}
+
+function render() {
+  const total = members.length;
+  const doneCnt = members.filter(isDone).length;
+  const chgCnt = members.filter(hasChange).length;
+
+  document.getElementById("st-total").textContent = total;
+  document.getElementById("st-done").textContent = doneCnt;
+  document.getElementById("st-wait").textContent = total - doneCnt;
+  document.getElementById("st-chg").textContent = chgCnt;
+  document.getElementById("prog-bar").style.width = total ? `${Math.round((doneCnt/total)*100)}%` : "0%";
+
+  const filtered = members.filter(m => {
+    if (currentFilter === "done") return isDone(m);
+    if (currentFilter === "wait") return !isDone(m);
+    if (currentFilter === "changed") return hasChange(m);
+    return true;
+  });
+
+  const listEl = document.getElementById("list");
+  if (!filtered.length) {
+    listEl.innerHTML = `<div style="text-align:center;padding:40px 0;color:var(--muted);font-size:14px;">해당하는 인원이 없습니다.</div>`;
+    return;
+  }
+
+  listEl.innerHTML = filtered.map(m => {
+    const done = isDone(m);
+    const chg = hasChange(m);
+    const isOpen = openIds.has(m.id);
+    return `
+      <div class="card ${done?'done':''} ${isOpen?'open':''}">
+        <div class="card-head" onclick="toggleCard(${m.id})">
+          <div>
+            <div class="member-name">
+              ${esc(m.name)}
+              ${done ? '<span class="badge badge-done">확인완료</span>' : '<span class="badge badge-wait">미확인</span>'}
+              ${chg ? '<span class="badge badge-chg">사이즈변경</span>' : ''}
+            </div>
+            <div class="hire-date">입사일 ${esc(m.hire)}</div>
+          </div>
+          <div style="font-size:18px;color:var(--muted);">${isOpen ? '▲' : '▼'}</div>
+        </div>
+        <div class="mini-summary" onclick="toggleCard(${m.id})">
+          ${pillHtml("하계상", m.st, m.stChg, m.stReq)}
+          ${pillHtml("하계하", m.sb, m.sbChg, m.sbReq)}
+          ${pillHtml("점퍼", m.sj, m.sjChg, m.sjReq)}
+          ${pillHtml("긴팔", m.sl, m.slChg, m.slReq)}
+        </div>
+        <div class="card-body">
+          ${makeItemHtml(m, "하계 상의 (반팔티)", "st", "stChg", "stReq", TOP_SIZES)}
+          ${makeItemHtml(m, "하계 하의", "sb", "sbChg", "sbReq", BOT_SIZES)}
+          ${makeItemHtml(m, "춘추 점퍼 (지급대상)", "sj", "sjChg", "sjReq", TOP_SIZES)}
+          ${makeItemHtml(m, "춘추 상의 (긴팔티)", "sl", "slChg", "slReq", TOP_SIZES)}
+          <div class="extra-grid">
+            <div class="field"><label>교환 품목</label><input value="${esc(m.exchange)}" placeholder="예: 점퍼→긴팔" oninput="setText(${m.id},'exchange',this.value)"></div>
+            <div class="field"><label>비고</label><input value="${esc(m.note)}" placeholder="휴직/특이사항" oninput="setText(${m.id},'note',this.value)"></div>
+          </div>
+          <button class="quick-done-btn" onclick="markAllO(${m.id})">전체 수령/신청(O) 일괄 처리</button>
+        </div>
+      </div>`;
+  }).join("");
+}
+
+function buildCSV() {
+  const header = ["부서","성명","입사일","하계상의","하계상의_변경","하계상의_신청","하계하의","하계하의_변경","하계하의_신청","춘추점퍼","춘추점퍼_변경","춘추점퍼_신청","춘추긴팔","춘추긴팔_변경","춘추긴팔_신청","교환","비고"];
+  const rows = members.map(m => [
+    m.dept, m.name, m.hire,
+    m.st, m.stChg, m.stReq,
+    m.sb, m.sbChg, m.sbReq,
+    m.sj, m.sjChg, m.sjReq,
+    m.sl, m.slChg, m.slReq,
+    m.exchange, m.note
+  ].map(v => `"${String(v||"").replace(/"/g,'""')}"`).join(","));
+  return [header.join(","), ...rows].join("\n");
+}
+
+function fmtItemText(orig, chg, req) {
+  const sz = chg ? `${orig}→${chg}` : orig;
+  const st = req || "미확인";
+  return `${sz}(${st})`;
+}
+
+function buildPlainTextReport() {
+  const total = members.length;
+  const doneCnt = members.filter(isDone).length;
+  const chgCnt = members.filter(hasChange).length;
+  const now = new Date().toLocaleString("ko-KR");
+  const lines = [
+    "[검사 3조(LAH/KUH-KAI 파견) 27년 춘하계 근무복 현황]",
+    `작성일시: ${now}`,
+    `요약: 총 ${total}명 / 확인완료 ${doneCnt}명 / 미확인 ${total - doneCnt}명 / 사이즈변경 ${chgCnt}명`,
+    "--------------------------------------------------"
+  ];
+  members.forEach((m, idx) => {
+    const status = isDone(m) ? "완료" : "미확인";
+    lines.push(
+      `${idx + 1}. ${m.name} (${status})` +
+      `\n   - 하계상의: ${fmtItemText(m.st, m.stChg, m.stReq)} | 하계하의: ${fmtItemText(m.sb, m.sbChg, m.sbReq)}` +
+      `\n   - 춘추점퍼: ${fmtItemText(m.sj, m.sjChg, m.sjReq)} | 춘추긴팔: ${fmtItemText(m.sl, m.slChg, m.slReq)}` +
+      (m.exchange ? `\n   - 교환: ${m.exchange}` : "") +
+      (m.note ? `\n   - 비고: ${m.note}` : "")
+    );
+  });
+  lines.push("--------------------------------------------------");
+  lines.push("※ 첨부된 '검사3조_근무복_현황표.html' 파일을 열면 앱과 동일한 화면으로 확인하실 수 있습니다.");
+  return lines.join("\n");
+}
+
+function buildEmailInlineHtml() {
+  const total = members.length;
+  const doneCnt = members.filter(isDone).length;
+  const chgCnt = members.filter(hasChange).length;
+  const rowsHtml = members.map(m => {
+    const stBadge = isDone(m) ? '<b style="color:#16A34A;">완료</b>' : '<span style="color:#64748B;">미확인</span>';
+    return `<tr>
+      <td style="border:1px solid #CBD5E1;padding:6px;text-align:center;"><b>${esc(m.name)}</b></td>
+      <td style="border:1px solid #CBD5E1;padding:6px;text-align:center;">${stBadge}</td>
+      <td style="border:1px solid #CBD5E1;padding:6px;text-align:center;">${esc(fmtItemText(m.st, m.stChg, m.stReq))}</td>
+      <td style="border:1px solid #CBD5E1;padding:6px;text-align:center;">${esc(fmtItemText(m.sb, m.sbChg, m.sbReq))}</td>
+      <td style="border:1px solid #CBD5E1;padding:6px;text-align:center;">${esc(fmtItemText(m.sj, m.sjChg, m.sjReq))}</td>
+      <td style="border:1px solid #CBD5E1;padding:6px;text-align:center;">${esc(fmtItemText(m.sl, m.slChg, m.slReq))}</td>
+      <td style="border:1px solid #CBD5E1;padding:6px;text-align:center;">${esc(m.exchange || "-")}</td>
+      <td style="border:1px solid #CBD5E1;padding:6px;text-align:center;">${esc(m.note || "-")}</td>
+    </tr>`;
+  }).join("");
+
+  return `
+    <div style="font-family:'Malgun Gothic',sans-serif;color:#0F172A;font-size:13px;">
+      <h3 style="margin:0 0 6px;color:#1E293B;">[검사 3조] 27년 춘하계 근무복 사이즈 및 소요조사 현황</h3>
+      <p style="margin:0 0 10px;color:#475569;">총 <b>${total}명</b> · 확인완료 <b style="color:#16A34A;">${doneCnt}명</b> · 미확인 <b>${total-doneCnt}명</b> · 사이즈변경 <b style="color:#D97706;">${chgCnt}명</b></p>
+      <table style="border-collapse:collapse;width:100%;font-size:12px;">
+        <thead>
+          <tr style="background:#C6E0B4;color:#0F172A;">
+            <th style="border:1px solid #94A3B8;padding:6px;">성명</th>
+            <th style="border:1px solid #94A3B8;padding:6px;">상태</th>
+            <th style="border:1px solid #94A3B8;padding:6px;">하계상의</th>
+            <th style="border:1px solid #94A3B8;padding:6px;">하계하의</th>
+            <th style="border:1px solid #94A3B8;padding:6px;">춘추점퍼</th>
+            <th style="border:1px solid #94A3B8;padding:6px;">춘추긴팔</th>
+            <th style="border:1px solid #94A3B8;padding:6px;">교환</th>
+            <th style="border:1px solid #94A3B8;padding:6px;">비고</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+      <p style="margin-top:10px;font-size:12px;color:#64748B;">※ 첨부된 <b>검사3조_근무복_현황표.html</b> 파일을 열면 앱과 동일한 화면(카드+표)으로 보실 수 있습니다.</p>
+    </div>`;
+}
+
+function buildAppFormHtmlAttachment() {
+  const total = members.length;
+  const doneCnt = members.filter(isDone).length;
+  const chgCnt = members.filter(hasChange).length;
+  const pct = total ? Math.round((doneCnt / total) * 100) : 0;
+  const now = new Date().toLocaleString("ko-KR");
+
+  const cardsHtml = members.map(m => {
+    const done = isDone(m);
+    const chg = hasChange(m);
+    const rowPill = (label, orig, c, r) => {
+      const cls = r === "O" ? "ok" : (r === "X" ? "no" : "");
+      const chgCls = c ? "changed" : "";
+      const sz = c ? `${orig} → <b>${c}</b>` : orig;
+      const st = r === "O" ? "수령/신청 O" : (r === "X" ? "미신청 X" : "미확인");
+      return `<div class="item-line"><span class="il-name">${label}</span><span class="il-sz ${chgCls}">${sz}</span><span class="il-st ${cls}">${st}</span></div>`;
+    };
+    return `
+      <div class="card ${done?'done':''}">
+        <div class="card-head">
+          <div>
+            <div class="member-name">
+              ${esc(m.name)}
+              ${done ? '<span class="badge badge-done">확인완료</span>' : '<span class="badge badge-wait">미확인</span>'}
+              ${chg ? '<span class="badge badge-chg">사이즈변경</span>' : ''}
+            </div>
+            <div class="hire-date">입사일 ${esc(m.hire)}</div>
+          </div>
+        </div>
+        <div class="card-items">
+          ${rowPill("하계 상의(반팔)", m.st, m.stChg, m.stReq)}
+          ${rowPill("하계 하의", m.sb, m.sbChg, m.sbReq)}
+          ${rowPill("춘추 점퍼", m.sj, m.sjChg, m.sjReq)}
+          ${rowPill("춘추 상의(긴팔)", m.sl, m.slChg, m.slReq)}
+          ${(m.exchange || m.note) ? `<div class="extra-note">${m.exchange ? `<span><b>교환:</b> ${esc(m.exchange)}</span>` : ""} ${m.note ? `<span><b>비고:</b> ${esc(m.note)}</span>` : ""}</div>` : ""}
+        </div>
+      </div>`;
+  }).join("");
+
+  return `<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>검사 3조 근무복 현황표</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif; background: #F1F5F9; color: #0F172A; }
+  .wrap { max-width: 680px; margin: 0 auto; padding-bottom: 32px; }
+  .header { background: #1E293B; color: #fff; padding: 18px 16px; }
+  .header h1 { margin: 0; font-size: 19px; }
+  .header .sub { font-size: 12px; color: #CBD5E1; margin-top: 4px; }
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; }
+  .stat-box { background: rgba(255,255,255,0.1); border-radius: 8px; padding: 8px 4px; text-align: center; }
+  .stat-val { font-size: 17px; font-weight: 700; }
+  .stat-lbl { font-size: 11px; color: #CBD5E1; margin-top: 2px; }
+  .progress-wrap { margin-top: 10px; background: rgba(255,255,255,0.18); height: 6px; border-radius: 99px; overflow: hidden; }
+  .progress-bar { height: 100%; background: #4ADE80; width: ${pct}%; }
+  .container { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .card { background: #fff; border-radius: 12px; border: 1px solid #E2E8F0; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+  .card.done { border-left: 4px solid #16A34A; }
+  .card-head { padding: 12px 14px 8px; border-bottom: 1px solid #F1F5F9; }
+  .member-name { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .hire-date { font-size: 12px; color: #64748B; margin-top: 2px; }
+  .badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 99px; }
+  .badge-done { background: #DCFCE7; color: #16A34A; }
+  .badge-wait { background: #F1F5F9; color: #64748B; }
+  .badge-chg { background: #FEF3C7; color: #D97706; }
+  .card-items { padding: 8px 14px 12px; }
+  .item-line { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px dashed #E2E8F0; font-size: 13px; }
+  .item-line:last-child { border-bottom: none; }
+  .il-name { color: #334155; font-weight: 600; flex: 1.2; }
+  .il-sz { flex: 1; text-align: center; }
+  .il-sz.changed { color: #D97706; }
+  .il-st { flex: 1; text-align: right; font-weight: 700; color: #64748B; }
+  .il-st.ok { color: #16A34A; }
+  .il-st.no { color: #DC2626; }
+  .extra-note { margin-top: 8px; padding: 8px 10px; background: #F8FAFC; border-radius: 8px; font-size: 12px; color: #334155; display: flex; gap: 12px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <h1>검사 3조 근무복 소요조사 현황</h1>
+    <div class="sub">LAH/KUH-KAI 파견 · 작성일시: ${esc(now)}</div>
+    <div class="stats-grid">
+      <div class="stat-box"><div class="stat-val">${total}</div><div class="stat-lbl">총 인원</div></div>
+      <div class="stat-box"><div class="stat-val" style="color:#4ADE80;">${doneCnt}</div><div class="stat-lbl">확인완료</div></div>
+      <div class="stat-box"><div class="stat-val" style="color:#FDE047;">${total-doneCnt}</div><div class="stat-lbl">미확인</div></div>
+      <div class="stat-box"><div class="stat-val" style="color:#FDBA74;">${chgCnt}</div><div class="stat-lbl">사이즈변경</div></div>
+    </div>
+    <div class="progress-wrap"><div class="progress-bar"></div></div>
+  </div>
+  <div class="container">${cardsHtml}</div>
+</div>
+</body>
+</html>`;
+}
+
+function openMailModal() {
+  const savedTo = localStorage.getItem(MAIL_TO_KEY);
+  if (savedTo) document.getElementById("mail-to").value = savedTo;
+  const total = members.length;
+  const doneCnt = members.filter(isDone).length;
+  const chgCnt = members.filter(hasChange).length;
+  document.getElementById("mail-preview").innerHTML =
+    `<b>발송 요약</b><br>총 ${total}명 중 <b>확인완료 ${doneCnt}명</b>, 미확인 ${total-doneCnt}명, 사이즈변경 ${chgCnt}명<br><br>` +
+    members.map(m => `• <b>${esc(m.name)}</b>: 상${esc(m.stChg||m.st)}(${m.stReq||'-'}) / 하${esc(m.sbChg||m.sb)}(${m.sbReq||'-'}) / 점퍼${esc(m.sjChg||m.sj)}(${m.sjReq||'-'}) / 긴팔${esc(m.slChg||m.sl)}(${m.slReq||'-'})`).join("<br>");
+  document.getElementById("mailModal").classList.add("show");
+}
+
+function sendMailNow() {
+  const to = document.getElementById("mail-to").value.trim();
+  const subject = document.getElementById("mail-subject").value.trim() || "[검사 3조] 27년 춘하계 근무복 조사 결과";
+  const attachHtml = document.getElementById("chk-html-form").checked;
+  const attachCsv = document.getElementById("chk-csv-file").checked;
+
+  if (to) localStorage.setItem(MAIL_TO_KEY, to);
+
+  const plainBody = buildPlainTextReport();
+  const htmlEmailBody = buildEmailInlineHtml();
+  const appFormHtml = attachHtml ? buildAppFormHtmlAttachment() : "";
+  const csvContent = attachCsv ? buildCSV() : "";
+
+  if (window.AndroidBridge && window.AndroidBridge.sendEmailReport) {
+    window.AndroidBridge.sendEmailReport(
+      to, subject, plainBody, htmlEmailBody,
+      appFormHtml, attachHtml, csvContent, attachCsv
+    );
+    closeModal("mailModal");
+  } else {
+    // Fallback when opened in a regular web browser
+    const mailtoUrl = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(plainBody)}`;
+    window.location.href = mailtoUrl;
+    closeModal("mailModal");
+  }
+}
+
+function openSizeModal() { document.getElementById("sizeModal").classList.add("show"); }
+function openAddModal() { document.getElementById("addModal").classList.add("show"); }
+function closeModal(id) { document.getElementById(id).classList.remove("show"); }
+
+function addMember() {
+  const name = document.getElementById("new-name").value.trim();
+  if (!name) { alert("성명을 입력해 주세요."); return; }
+  const id = Date.now();
+  members.push({
+    id, dept: "검사 3조(LAH/KUH-KAI 파견)", name,
+    hire: document.getElementById("new-date").value || "-",
+    st: document.getElementById("new-st").value || "100", stChg: "", stReq: "",
+    sb: document.getElementById("new-sb").value || "32",  sbChg: "", sbReq: "",
+    sj: document.getElementById("new-sj").value || "100", sjChg: "", sjReq: "",
+    sl: document.getElementById("new-sl").value || "100", slChg: "", slReq: "",
+    exchange: "", note: "신규추가"
+  });
+  save();
+  closeModal("addModal");
+  document.getElementById("new-name").value = "";
+  render();
+}
+
+function exportCSV() {
+  const csv = buildCSV();
+  const filename = "검사3조_근무복_소요조사_결과.csv";
+
+  if (window.AndroidBridge && window.AndroidBridge.shareCsv) {
+    window.AndroidBridge.shareCsv(filename, csv);
+  } else {
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+  }
+}
+
+function resetAll() {
+  if (confirm("모든 체크 내역과 변경 사항을 초기 상태로 되돌릴까요?")) {
+    members = JSON.parse(JSON.stringify(DEFAULT_DATA));
+    openIds.clear();
+    save();
+    render();
+  }
+}
+
+render();
+</script>
+</body>
+</html>
