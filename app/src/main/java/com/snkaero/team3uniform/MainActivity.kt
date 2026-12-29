@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.util.Base64
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebView
@@ -11,7 +12,6 @@ import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
-import androidx.core.text.HtmlCompat
 import java.io.File
 
 class MainActivity : AppCompatActivity() {
@@ -49,15 +49,15 @@ class MainActivity : AppCompatActivity() {
     }
 
     inner class AndroidBridge {
+
         @JavascriptInterface
-        fun shareCsv(filename: String, csvContent: String) {
+        fun shareXlsx(filename: String, sheetsJson: String) {
             try {
                 val exportDir = File(cacheDir, "exports")
                 if (!exportDir.exists()) exportDir.mkdirs()
 
                 val file = File(exportDir, filename)
-                val bom = byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte())
-                file.writeBytes(bom + csvContent.toByteArray(Charsets.UTF_8))
+                XlsxWriter.writeFromJson(file, sheetsJson)
 
                 val uri = FileProvider.getUriForFile(
                     this@MainActivity,
@@ -66,30 +66,29 @@ class MainActivity : AppCompatActivity() {
                 )
 
                 val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                    type = "text/csv"
+                    type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                     putExtra(Intent.EXTRA_STREAM, uri)
                     putExtra(Intent.EXTRA_SUBJECT, "검사 3조 27년 춘하계 근무복 조사 결과")
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
 
-                startActivity(Intent.createChooser(shareIntent, "엑셀(CSV) 파일 공유 / 저장"))
+                startActivity(Intent.createChooser(shareIntent, "엑셀(.xlsx) 파일 공유 / 저장"))
             } catch (e: Exception) {
                 runOnUiThread {
-                    Toast.makeText(this@MainActivity, "내보내기 오류: ${e.message}", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this@MainActivity, "엑셀 생성 오류: ${e.message}", Toast.LENGTH_LONG).show()
                 }
             }
         }
 
         @JavascriptInterface
-        fun sendEmailReport(
+        fun sendEmailWithImageAndXlsx(
             toEmails: String,
             subject: String,
             plainBody: String,
-            htmlEmailBody: String,
-            appFormHtml: String,
-            attachHtmlForm: Boolean,
-            csvContent: String,
-            attachCsv: Boolean
+            imageBase64: String,
+            attachImage: Boolean,
+            sheetsJson: String,
+            attachXlsx: Boolean
         ) {
             try {
                 val exportDir = File(cacheDir, "exports")
@@ -97,27 +96,28 @@ class MainActivity : AppCompatActivity() {
 
                 val uris = ArrayList<Uri>()
 
-                if (attachHtmlForm && appFormHtml.isNotBlank()) {
-                    val htmlFile = File(exportDir, "검사3조_근무복_현황표.html")
-                    htmlFile.writeText(appFormHtml, Charsets.UTF_8)
-                    val htmlUri = FileProvider.getUriForFile(
+                if (attachImage && imageBase64.isNotBlank()) {
+                    val cleanB64 = imageBase64.substringAfter("base64,", imageBase64)
+                    val imgBytes = Base64.decode(cleanB64, Base64.DEFAULT)
+                    val imgFile = File(exportDir, "검사3조_근무복_현황화면.png")
+                    imgFile.writeBytes(imgBytes)
+                    val imgUri = FileProvider.getUriForFile(
                         this@MainActivity,
                         "${packageName}.fileprovider",
-                        htmlFile
+                        imgFile
                     )
-                    uris.add(htmlUri)
+                    uris.add(imgUri)
                 }
 
-                if (attachCsv && csvContent.isNotBlank()) {
-                    val csvFile = File(exportDir, "검사3조_근무복_소요조사_결과.csv")
-                    val bom = byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte())
-                    csvFile.writeBytes(bom + csvContent.toByteArray(Charsets.UTF_8))
-                    val csvUri = FileProvider.getUriForFile(
+                if (attachXlsx && sheetsJson.isNotBlank()) {
+                    val xlsxFile = File(exportDir, "검사3조_근무복_소요조사_결과.xlsx")
+                    XlsxWriter.writeFromJson(xlsxFile, sheetsJson)
+                    val xlsxUri = FileProvider.getUriForFile(
                         this@MainActivity,
                         "${packageName}.fileprovider",
-                        csvFile
+                        xlsxFile
                     )
-                    uris.add(csvUri)
+                    uris.add(xlsxUri)
                 }
 
                 val recipients = toEmails
@@ -128,20 +128,12 @@ class MainActivity : AppCompatActivity() {
 
                 val action = if (uris.size > 1) Intent.ACTION_SEND_MULTIPLE else Intent.ACTION_SEND
                 val emailIntent = Intent(action).apply {
-                    type = "message/rfc822"
+                    type = "*/*"
                     if (recipients.isNotEmpty()) {
                         putExtra(Intent.EXTRA_EMAIL, recipients)
                     }
                     putExtra(Intent.EXTRA_SUBJECT, subject)
-                    if (htmlEmailBody.isNotBlank()) {
-                        putExtra(
-                            Intent.EXTRA_TEXT,
-                            HtmlCompat.fromHtml(htmlEmailBody, HtmlCompat.FROM_HTML_MODE_LEGACY)
-                        )
-                        putExtra(Intent.EXTRA_HTML_TEXT, htmlEmailBody)
-                    } else {
-                        putExtra(Intent.EXTRA_TEXT, plainBody)
-                    }
+                    putExtra(Intent.EXTRA_TEXT, plainBody)
 
                     if (uris.size == 1) {
                         putExtra(Intent.EXTRA_STREAM, uris[0])
