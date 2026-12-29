@@ -4,19 +4,30 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.provider.OpenableColumns
 import android.util.Base64
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
+import org.json.JSONObject
 import java.io.File
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
+
+    private val filePickerLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            handleImportedFile(uri)
+        }
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -39,6 +50,38 @@ class MainActivity : AppCompatActivity() {
         webView.loadUrl("file:///android_asset/index.html")
     }
 
+    private fun getFileName(uri: Uri): String {
+        var name = ""
+        contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+            val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+            if (cursor.moveToFirst() && idx >= 0) {
+                name = cursor.getString(idx) ?: ""
+            }
+        }
+        return name
+    }
+
+    private fun handleImportedFile(uri: Uri) {
+        try {
+            val fileName = getFileName(uri).lowercase()
+            val isXlsx = fileName.endsWith(".xlsx")
+            val inputStream = contentResolver.openInputStream(uri)
+            if (inputStream == null) {
+                Toast.makeText(this, "파일을 열 수 없습니다.", Toast.LENGTH_SHORT).show()
+                return
+            }
+            val rowsJson = inputStream.use { XlsxReader.parseToRowsJson(it, isXlsx) }
+            val quoted = JSONObject.quote(rowsJson)
+            runOnUiThread {
+                webView.evaluateJavascript("window.onImportFileResult($quoted);", null)
+            }
+        } catch (e: Exception) {
+            runOnUiThread {
+                Toast.makeText(this, "파일 읽기 오류: ${e.message}", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         if (webView.canGoBack()) {
@@ -49,6 +92,21 @@ class MainActivity : AppCompatActivity() {
     }
 
     inner class AndroidBridge {
+
+        @JavascriptInterface
+        fun openImportFilePicker() {
+            runOnUiThread {
+                filePickerLauncher.launch(
+                    arrayOf(
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        "text/csv",
+                        "text/comma-separated-values",
+                        "text/plain",
+                        "*/*"
+                    )
+                )
+            }
+        }
 
         @JavascriptInterface
         fun shareXlsx(filename: String, sheetsJson: String) {
@@ -68,7 +126,7 @@ class MainActivity : AppCompatActivity() {
                 val shareIntent = Intent(Intent.ACTION_SEND).apply {
                     type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                     putExtra(Intent.EXTRA_STREAM, uri)
-                    putExtra(Intent.EXTRA_SUBJECT, "검사 3조 27년 춘하계 근무복 조사 결과")
+                    putExtra(Intent.EXTRA_SUBJECT, "S&K항공 피복지급 현황")
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
 
@@ -99,7 +157,7 @@ class MainActivity : AppCompatActivity() {
                 if (attachImage && imageBase64.isNotBlank()) {
                     val cleanB64 = imageBase64.substringAfter("base64,", imageBase64)
                     val imgBytes = Base64.decode(cleanB64, Base64.DEFAULT)
-                    val imgFile = File(exportDir, "검사3조_근무복_현황화면.png")
+                    val imgFile = File(exportDir, "SNK_피복지급_현황화면.png")
                     imgFile.writeBytes(imgBytes)
                     val imgUri = FileProvider.getUriForFile(
                         this@MainActivity,
@@ -110,7 +168,7 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 if (attachXlsx && sheetsJson.isNotBlank()) {
-                    val xlsxFile = File(exportDir, "검사3조_근무복_소요조사_결과.xlsx")
+                    val xlsxFile = File(exportDir, "SNK_피복지급_현황.xlsx")
                     XlsxWriter.writeFromJson(xlsxFile, sheetsJson)
                     val xlsxUri = FileProvider.getUriForFile(
                         this@MainActivity,

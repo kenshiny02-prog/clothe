@@ -3,7 +3,7 @@
 
     <application
         android:allowBackup="true"
-        android:label="검사3조 근무복"
+        android:label="S&amp;K 피복지급"
         android:supportsRtl="true"
         android:theme="@style/Theme.AppCompat.Light.NoActionBar">
 
