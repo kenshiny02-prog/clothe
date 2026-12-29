@@ -1,9 +1,10 @@
 package com.snkaero.team3uniform
 
 import android.annotation.SuppressLint
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
@@ -17,14 +18,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
 import org.json.JSONObject
-import java.io.ByteArrayOutputStream
 import java.io.File
-import java.io.FileOutputStream
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
-    private val splashFileName = "splash_custom.jpg"
+    private val pendingBackupFileName = "pending_backup.json"
 
     private val filePickerLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
@@ -34,11 +33,19 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private val splashImageLauncher = registerForActivityResult(
+    private val backupImportLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         if (uri != null) {
-            handleSplashImage(uri)
+            handleBackupFile(uri)
+        }
+    }
+
+    private val backupSaveLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri: Uri? ->
+        if (uri != null) {
+            writePendingBackupToUri(uri)
         }
     }
 
@@ -95,74 +102,51 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun handleSplashImage(uri: Uri) {
+    private fun handleBackupFile(uri: Uri) {
         try {
-            val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            contentResolver.openInputStream(uri)?.use { stream ->
-                BitmapFactory.decodeStream(stream, null, boundsOpts)
+            val rawText = contentResolver.openInputStream(uri)?.use { stream ->
+                stream.bufferedReader(Charsets.UTF_8).readText()
             }
-
-            val maxDim = 1440
-            var sampleSize = 1
-            val srcW = boundsOpts.outWidth
-            val srcH = boundsOpts.outHeight
-            if (srcW > maxDim || srcH > maxDim) {
-                var halfW = srcW / 2
-                var halfH = srcH / 2
-                while ((halfW / sampleSize) >= maxDim || (halfH / sampleSize) >= maxDim) {
-                    sampleSize *= 2
-                }
-            }
-
-            val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
-            val decoded = contentResolver.openInputStream(uri)?.use { stream ->
-                BitmapFactory.decodeStream(stream, null, decodeOpts)
-            }
-            if (decoded == null) {
-                Toast.makeText(this, "이미지를 불러오지 못했습니다.", Toast.LENGTH_SHORT).show()
+            val cleanText = rawText?.removePrefix("\uFEFF") ?: ""
+            if (cleanText.isBlank()) {
+                Toast.makeText(this, "백업 파일 내용이 비어 있습니다.", Toast.LENGTH_SHORT).show()
                 return
             }
-
-            val scaled = if (decoded.width > maxDim || decoded.height > maxDim) {
-                val ratio = minOf(maxDim.toFloat() / decoded.width, maxDim.toFloat() / decoded.height)
-                val targetW = (decoded.width * ratio).toInt().coerceAtLeast(1)
-                val targetH = (decoded.height * ratio).toInt().coerceAtLeast(1)
-                val resized = Bitmap.createScaledBitmap(decoded, targetW, targetH, true)
-                if (resized != decoded) decoded.recycle()
-                resized
-            } else {
-                decoded
-            }
-
-            val outBytes = ByteArrayOutputStream().use { baos ->
-                scaled.compress(Bitmap.CompressFormat.JPEG, 85, baos)
-                baos.toByteArray()
-            }
-            scaled.recycle()
-
-            val targetFile = File(filesDir, splashFileName)
-            FileOutputStream(targetFile).use { fos -> fos.write(outBytes) }
-
-            val b64 = Base64.encodeToString(outBytes, Base64.NO_WRAP)
-            val dataUrl = "data:image/jpeg;base64,$b64"
-            val quoted = JSONObject.quote(dataUrl)
-
+            val quoted = JSONObject.quote(cleanText)
             runOnUiThread {
-                webView.evaluateJavascript("window.onSplashImageSelected($quoted);", null)
-                Toast.makeText(this, "시작화면 이미지가 저장되었습니다.", Toast.LENGTH_SHORT).show()
+                webView.evaluateJavascript("window.onRestoreBackupResult($quoted);", null)
             }
         } catch (e: Exception) {
             runOnUiThread {
-                Toast.makeText(this, "이미지 저장 오류: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "백업 파일 읽기 오류: ${e.message}", Toast.LENGTH_LONG).show()
             }
         }
     }
 
-    private fun readAssetBytesOrNull(name: String): ByteArray? {
-        return try {
-            assets.open(name).use { it.readBytes() }
-        } catch (_: Exception) {
-            null
+    private fun writePendingBackupToUri(uri: Uri) {
+        try {
+            val exportDir = File(cacheDir, "exports")
+            val pendingFile = File(exportDir, pendingBackupFileName)
+            if (!pendingFile.exists()) {
+                Toast.makeText(this, "저장할 백업 데이터를 찾지 못했습니다.", Toast.LENGTH_SHORT).show()
+                return
+            }
+            val bytes = pendingFile.readBytes()
+            contentResolver.openOutputStream(uri)?.use { os ->
+                os.write(bytes)
+                os.flush()
+            } ?: run {
+                Toast.makeText(this, "파일 저장 경로를 열 수 없습니다.", Toast.LENGTH_SHORT).show()
+                return
+            }
+            runOnUiThread {
+                webView.evaluateJavascript("window.onBackupSaved();", null)
+                Toast.makeText(this, "백업 파일이 저장되었습니다.", Toast.LENGTH_SHORT).show()
+            }
+        } catch (e: Exception) {
+            runOnUiThread {
+                Toast.makeText(this, "백업 저장 오류: ${e.message}", Toast.LENGTH_LONG).show()
+            }
         }
     }
 
@@ -178,42 +162,6 @@ class MainActivity : AppCompatActivity() {
     inner class AndroidBridge {
 
         @JavascriptInterface
-        fun openSplashImagePicker() {
-            runOnUiThread {
-                splashImageLauncher.launch(arrayOf("image/*"))
-            }
-        }
-
-        @JavascriptInterface
-        fun getSplashImageDataUrl(): String {
-            return try {
-                val customFile = File(filesDir, splashFileName)
-                if (customFile.exists() && customFile.length() > 0L) {
-                    val bytes = customFile.readBytes()
-                    "data:image/jpeg;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
-                } else {
-                    val candidates = listOf(
-                        "splash.jpg" to "image/jpeg",
-                        "splash.jpeg" to "image/jpeg",
-                        "splash.png" to "image/png",
-                        "splash.webp" to "image/webp"
-                    )
-                    var found = ""
-                    for ((assetName, mime) in candidates) {
-                        val bytes = readAssetBytesOrNull(assetName)
-                        if (bytes != null && bytes.isNotEmpty()) {
-                            found = "data:$mime;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
-                            break
-                        }
-                    }
-                    found
-                }
-            } catch (_: Exception) {
-                ""
-            }
-        }
-
-        @JavascriptInterface
         fun openImportFilePicker() {
             runOnUiThread {
                 filePickerLauncher.launch(
@@ -225,6 +173,77 @@ class MainActivity : AppCompatActivity() {
                         "*/*"
                     )
                 )
+            }
+        }
+
+        @JavascriptInterface
+        fun saveJsonBackupToFile(filename: String, jsonContent: String) {
+            try {
+                val exportDir = File(cacheDir, "exports")
+                if (!exportDir.exists()) exportDir.mkdirs()
+                val pendingFile = File(exportDir, pendingBackupFileName)
+                pendingFile.writeText(jsonContent, Charsets.UTF_8)
+                runOnUiThread {
+                    backupSaveLauncher.launch(filename)
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    Toast.makeText(this@MainActivity, "백업 준비 오류: ${e.message}", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun shareJsonBackup(filename: String, jsonContent: String) {
+            try {
+                val exportDir = File(cacheDir, "exports")
+                if (!exportDir.exists()) exportDir.mkdirs()
+
+                val safeName = if (filename.endsWith(".json")) filename else "$filename.json"
+                val file = File(exportDir, safeName)
+                file.writeText(jsonContent, Charsets.UTF_8)
+
+                val uri = FileProvider.getUriForFile(
+                    this@MainActivity,
+                    "${packageName}.fileprovider",
+                    file
+                )
+
+                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "*/*"
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    putExtra(Intent.EXTRA_SUBJECT, "S&K항공 피복지급 전체 백업 ($safeName)")
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+
+                runOnUiThread {
+                    webView.evaluateJavascript("window.onBackupSaved();", null)
+                }
+                startActivity(Intent.createChooser(shareIntent, "백업(.json) 파일 공유 / 저장"))
+            } catch (e: Exception) {
+                runOnUiThread {
+                    Toast.makeText(this@MainActivity, "백업 공유 오류: ${e.message}", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun openBackupFilePicker() {
+            runOnUiThread {
+                backupImportLauncher.launch(arrayOf("*/*"))
+            }
+        }
+
+        @JavascriptInterface
+        fun copyToClipboard(label: String, text: String) {
+            runOnUiThread {
+                try {
+                    val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
+                    Toast.makeText(this@MainActivity, "백업 JSON 텍스트가 복사되었습니다.", Toast.LENGTH_SHORT).show()
+                } catch (e: Exception) {
+                    Toast.makeText(this@MainActivity, "복사 오류: ${e.message}", Toast.LENGTH_LONG).show()
+                }
             }
         }
 
@@ -266,7 +285,10 @@ class MainActivity : AppCompatActivity() {
             imageBase64: String,
             attachImage: Boolean,
             sheetsJson: String,
-            attachXlsx: Boolean
+            attachXlsx: Boolean,
+            backupFilename: String,
+            backupJson: String,
+            attachBackup: Boolean
         ) {
             try {
                 val exportDir = File(cacheDir, "exports")
@@ -296,6 +318,21 @@ class MainActivity : AppCompatActivity() {
                         xlsxFile
                     )
                     uris.add(xlsxUri)
+                }
+
+                if (attachBackup && backupJson.isNotBlank()) {
+                    val safeName = if (backupFilename.endsWith(".json")) backupFilename else "SNK_피복지급_백업.json"
+                    val bFile = File(exportDir, safeName)
+                    bFile.writeText(backupJson, Charsets.UTF_8)
+                    val bUri = FileProvider.getUriForFile(
+                        this@MainActivity,
+                        "${packageName}.fileprovider",
+                        bFile
+                    )
+                    uris.add(bUri)
+                    runOnUiThread {
+                        webView.evaluateJavascript("window.onBackupSaved();", null)
+                    }
                 }
 
                 val recipients = toEmails
@@ -328,7 +365,6 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
-
 
         @JavascriptInterface
         fun showToast(message: String) {
