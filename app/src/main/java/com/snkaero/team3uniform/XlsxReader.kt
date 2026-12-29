@@ -69,14 +69,15 @@ object XlsxReader {
             }
         }
 
-        val sharedStrings = if (sharedStringsBytes != null) {
-            parseSharedStrings(sharedStringsBytes!!)
+        val ssBytes = sharedStringsBytes
+        val sharedStrings = if (ssBytes != null) {
+            parseSharedStrings(ssBytes)
         } else {
             emptyList()
         }
 
-        if (sheet1Bytes == null) return emptyList()
-        return parseSheetXml(sheet1Bytes!!, sharedStrings)
+        val sheetBytes = sheet1Bytes ?: return emptyList()
+        return parseSheetXml(sheetBytes, sharedStrings)
     }
 
     private fun parseSharedStrings(bytes: ByteArray): List<String> {
@@ -113,6 +114,8 @@ object XlsxReader {
         for (ch in ref) {
             if (ch in 'A'..'Z') {
                 col = col * 26 + (ch - 'A' + 1)
+            } else if (ch in 'a'..'z') {
+                col = col * 26 + (ch - 'a' + 1)
             } else {
                 break
             }
@@ -157,13 +160,19 @@ object XlsxReader {
                     }
                 }
                 XmlPullParser.END_TAG -> {
-                    if (parser.name == "row" && currentRow != null) {
-                        val maxCol = currentRow.keys.maxOrNull() ?: -1
-                        if (maxCol >= 0) {
-                            val rowList = (0..maxCol).map { currentRow[it] ?: "" }
-                            rows.add(rowList)
+                    when (parser.name) {
+                        "c" -> currentCellType = ""
+                        "row" -> {
+                            val row = currentRow
+                            if (row != null) {
+                                val maxCol = row.keys.maxOrNull() ?: -1
+                                if (maxCol >= 0) {
+                                    val rowList = (0..maxCol).map { idx -> row[idx] ?: "" }
+                                    rows.add(rowList)
+                                }
+                            }
+                            currentRow = null
                         }
-                        currentRow = null
                     }
                 }
             }
